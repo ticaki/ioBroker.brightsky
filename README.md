@@ -87,7 +87,7 @@ The data is as follows Provided:
     ### **WORK IN PROGRESS**
 -->
 ### **WORK IN PROGRESS**
-- (ticaki) Fixed: with a configured DWD/WMO station the current weather (e.g. `current.icon`, `current.condition`, `current.cloud_cover`) no longer shows "clear-day"/empty values when the station does not measure them; missing values are now filled from nearby stations (#154)
+- (ticaki) Fixed: with a configured DWD/WMO station the current weather (e.g. `current.icon`, `current.condition`, `current.cloud_cover`) no longer shows "clear-day"/empty values when the station does not measure them; missing values are now filled from nearby stations (fixes #154)
 
 ### 1.2.1 (2026-08-10)
 - (ticaki) Fixed: radar `max_precipitation_forecast.*_sum` cumulative values were inflated because precipitation was summed across whole grid columns and scaled with `radarDistance`; the cumulative forecast now accumulates each grid cell over time and reports the maximum single location
