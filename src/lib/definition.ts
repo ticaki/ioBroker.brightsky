@@ -176,10 +176,25 @@ const BrightskyCurrentlyFallback: ChangeTypeOfKeysForState<BrightskyCurrentlyFal
     sunshine_60: numberState('Sunshine (last 60 min)', 'value', undefined, DESC.current60),
 };
 
+/** Measured values of current_weather that Bright Sky can take from another station */
+export const CURRENT_MEASURED_KEYS = [
+    ...(Object.keys(BrightskyCurrentlyFallback) as (keyof BrightskyCurrentlyFallback)[]),
+    'dew_point',
+    'pressure_msl',
+    'temperature',
+    'wind_direction_10',
+    'wind_direction_30',
+    'wind_direction_60',
+    'wind_speed_10',
+    'wind_speed_30',
+    'wind_speed_60',
+    'icon',
+] as const;
+
 /** current.fallback_source_ids: the ID of the station that supplied each substituted value */
 const BrightskyCurrentlyFallbackSources = Object.fromEntries(
-    Object.keys(BrightskyCurrentlyFallback).map(key => [key, fallbackSource]),
-) as unknown as ChangeTypeOfKeysForState<BrightskyCurrentlyFallback, ioBroker.StateObject>;
+    CURRENT_MEASURED_KEYS.map(key => [key, fallbackSource]),
+) as ChangeTypeOfKeysForState<BrightskyCurrentlyFallbackIds, ioBroker.StateObject>;
 
 const hourly: ChangeTypeOfKeysForState<BrightskyWeather, ioBroker.StateObject> = {
     timestamp: textState('Time', 'date'),
@@ -804,9 +819,12 @@ export type BrightskyCurrently = {
     temperature: number;
     apparent_temperature?: number | null;
     conditionUI?: string;
-    fallback_source_ids: BrightskyCurrentlyFallback;
+    fallback_source_ids: BrightskyCurrentlyFallbackIds;
     icon: string;
 } & BrightskyCurrentlyFallback;
+
+/** current_weather.fallback_source_ids: station (source) ID per substituted value */
+export type BrightskyCurrentlyFallbackIds = Partial<Record<(typeof CURRENT_MEASURED_KEYS)[number], number>>;
 
 export type BrightskyTestdata2 = {
     weather: BrightskyCurrently;

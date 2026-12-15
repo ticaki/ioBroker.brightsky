@@ -18,6 +18,7 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var definition_exports = {};
 __export(definition_exports, {
+  CURRENT_MEASURED_KEYS: () => CURRENT_MEASURED_KEYS,
   Defaults: () => Defaults,
   defaultChannel: () => defaultChannel,
   genericStateObjects: () => genericStateObjects
@@ -146,8 +147,21 @@ const BrightskyCurrentlyFallback = {
   sunshine_30: numberState("Sunshine (last 30 min)", "value", void 0, DESC.current30),
   sunshine_60: numberState("Sunshine (last 60 min)", "value", void 0, DESC.current60)
 };
+const CURRENT_MEASURED_KEYS = [
+  ...Object.keys(BrightskyCurrentlyFallback),
+  "dew_point",
+  "pressure_msl",
+  "temperature",
+  "wind_direction_10",
+  "wind_direction_30",
+  "wind_direction_60",
+  "wind_speed_10",
+  "wind_speed_30",
+  "wind_speed_60",
+  "icon"
+];
 const BrightskyCurrentlyFallbackSources = Object.fromEntries(
-  Object.keys(BrightskyCurrentlyFallback).map((key) => [key, fallbackSource])
+  CURRENT_MEASURED_KEYS.map((key) => [key, fallbackSource])
 );
 const hourly = {
   timestamp: textState("Time", "date"),
@@ -521,6 +535,7 @@ const Defaults = {
 };
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  CURRENT_MEASURED_KEYS,
   Defaults,
   defaultChannel,
   genericStateObjects
