@@ -82,5 +82,7 @@
     "General": "Allgemein",
     "Advanced": "Erweitert",
     "weatherTextLanguage": "Sprache der Wettertexte",
-    "weatherTextLanguageTooltip": "Sprache für übersetzte Statuswerte (Wetterzustand, Windrichtung, Wochentage). 'System' verwendet die ioBroker-Systemsprache."
+    "weatherTextLanguageTooltip": "Sprache für übersetzte Statuswerte (Wetterzustand, Windrichtung, Wochentage). 'System' verwendet die ioBroker-Systemsprache.",
+    "timeZone": "Zeitzone",
+    "timeZoneTooltip": "Zeitzone für Tagesgrenzen, Uhrzeit-Labels und die Aktualisierungszeiten der Tagesvorhersage. 'System' (leer) verwendet die Zeitzone des ioBroker-Hosts. Nur nötig, wenn der Host in einer anderen Zeitzone läuft als dein Standort (z. B. UTC in Docker)."
 }

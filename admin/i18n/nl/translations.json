@@ -82,5 +82,7 @@
     "General": "Algemeen",
     "Advanced": "Geavanceerd",
     "weatherTextLanguage": "Taal van weerteksten",
-    "weatherTextLanguageTooltip": "Taal voor vertaalde waarden (weersomstandigheid, windrichting, weekdagen). 'System' gebruikt de ioBroker-systeemtaal."
+    "weatherTextLanguageTooltip": "Taal voor vertaalde waarden (weersomstandigheid, windrichting, weekdagen). 'System' gebruikt de ioBroker-systeemtaal.",
+    "timeZone": "Tijdzone",
+    "timeZoneTooltip": "Tijdzone voor daggrenzen, tijdlabels en de updatetijden van de dagvoorspelling. 'System' (leeg) gebruikt de tijdzone van de ioBroker-host. Alleen nodig als de host in een andere tijdzone draait dan je locatie (bijv. UTC in Docker)."
 }

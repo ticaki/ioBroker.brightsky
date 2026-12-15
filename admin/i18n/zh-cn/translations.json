@@ -82,5 +82,7 @@
     "General": "常规",
     "Advanced": "高级",
     "weatherTextLanguage": "天气文本语言",
-    "weatherTextLanguageTooltip": "已翻译状态值的语言（天气状况、风向、星期名称）。'System' 使用 ioBroker 系统语言。"
+    "weatherTextLanguageTooltip": "已翻译状态值的语言（天气状况、风向、星期名称）。'System' 使用 ioBroker 系统语言。",
+    "timeZone": "时区",
+    "timeZoneTooltip": "用于日期边界、时间标签和每日预报更新时间的时区。'System'（留空）使用 ioBroker 主机的时区。仅当主机运行在与您所在位置不同的时区（例如 Docker 中的 UTC）时才需要设置。"
 }

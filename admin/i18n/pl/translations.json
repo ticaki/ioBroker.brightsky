@@ -82,5 +82,7 @@
     "Advanced": "Zaawansowane",
     "N": "N",
     "weatherTextLanguage": "Język tekstów pogodowych",
-    "weatherTextLanguageTooltip": "Język przetłumaczonych wartości (warunki, kierunek wiatru, dni tygodnia). 'System' używa języka systemowego ioBroker."
+    "weatherTextLanguageTooltip": "Język przetłumaczonych wartości (warunki, kierunek wiatru, dni tygodnia). 'System' używa języka systemowego ioBroker.",
+    "timeZone": "Strefa czasowa",
+    "timeZoneTooltip": "Strefa czasowa dla granic dni, etykiet godzin i godzin aktualizacji prognozy dziennej. 'System' (puste) używa strefy czasowej hosta ioBroker. Wymagane tylko, jeśli host działa w innej strefie czasowej niż Twoja lokalizacja (np. UTC w Dockerze)."
 }
