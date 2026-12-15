@@ -25,6 +25,7 @@ var utils = __toESM(require("@iobroker/adapter-core"));
 var import_library = require("./lib/library");
 var import_definition = require("./lib/definition");
 var suncalc = __toESM(require("suncalc"));
+var import_zonedTime = require("./lib/zonedTime");
 const RETRYABLE_HTTP_STATUS = /* @__PURE__ */ new Set([408, 425, 429, 500, 502, 503, 504]);
 const RETRYABLE_NETWORK_CODES = /* @__PURE__ */ new Set([
   "ECONNRESET",
@@ -37,10 +38,16 @@ const RETRYABLE_NETWORK_CODES = /* @__PURE__ */ new Set([
   "UND_ERR_SOCKET"
 ]);
 const FETCH_MAX_ATTEMPTS = 3;
+const DAILY_RETRY_DELAYS_MS = [15 * 6e4, 30 * 6e4, 60 * 6e4];
 class Brightsky extends utils.Adapter {
   library;
   unload = false;
   posId = "";
+  // Coordinates of the configured DWD/WMO station, resolved lazily for current weather
+  // queries (see weatherCurrentlyUpdate). null = not (yet) resolved.
+  stationCoords = null;
+  // Set once the use of fallback stations for the current weather of a configured station was logged
+  stationFallbackLogged = false;
   weatherTimeout = [];
   controller = null;
   timeoutId = void 0;
@@ -51,6 +58,10 @@ class Brightsky extends utils.Adapter {
   // This is distinct from the processed radarData array, which contains converted/processed values.
   rawRadarData = [];
   radarRotationTimeout = void 0;
+  // Calendar calculations (day boundaries, labels, schedules) in the configured or host time zone
+  zonedTime = new import_zonedTime.ZonedTime();
+  // Number of consecutive failed daily updates, drives the retry delay
+  dailyFailureCount = 0;
   // Base URL of the Bright Sky API. Overridable via the hidden native config value
   // `apiBaseUrl` (not shown in the admin UI) - used by the integration tests to point at a
   // local mock server (so no real requests hit api.brightsky.dev), and usable in production
@@ -75,7 +86,7 @@ class Brightsky extends utils.Adapter {
    * Is called when databases are connected and adapter received configuration.
    */
   async onReady() {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     await this.setObjectNotExistsAsync("info.connection", {
       type: "state",
       common: {
@@ -92,6 +103,13 @@ class Brightsky extends utils.Adapter {
     if (configuredApiBaseUrl) {
       this.apiBaseUrl = configuredApiBaseUrl;
       this.log.info(`Using custom Bright Sky API base URL: ${this.apiBaseUrl}`);
+    }
+    const timeZone = ((_a = this.config.timeZone) != null ? _a : "").trim();
+    if (timeZone && !import_zonedTime.ZonedTime.isValidTimeZone(timeZone)) {
+      this.log.warn(`Invalid time zone '${timeZone}' - using the time zone of the system instead.`);
+      this.zonedTime = new import_zonedTime.ZonedTime();
+    } else {
+      this.zonedTime = new import_zonedTime.ZonedTime(timeZone);
     }
     await this.library.init();
     if (!this.config.createDaily) {
@@ -151,16 +169,16 @@ class Brightsky extends utils.Adapter {
       this.log.warn(`Invalid DWD station ID. Using default value of "".`);
       this.config.dwd_station_id = "";
     }
-    this.wrArray.push((_a = this.config.wr1) != null ? _a : 0);
-    this.wrArray.push((_b = this.config.wr2) != null ? _b : 0);
-    this.wrArray.push((_c = this.config.wr3) != null ? _c : 0);
-    this.wrArray.push((_d = this.config.wr4) != null ? _d : 0);
+    this.wrArray.push((_b = this.config.wr1) != null ? _b : 0);
+    this.wrArray.push((_c = this.config.wr2) != null ? _c : 0);
+    this.wrArray.push((_d = this.config.wr3) != null ? _d : 0);
+    this.wrArray.push((_e = this.config.wr4) != null ? _e : 0);
     this.wrArray.forEach(() => {
       this.groupArray.push([]);
     });
     if (this.config.panels) {
       for (const p of this.config.panels) {
-        const wr = ((_e = p.wr) != null ? _e : 0) | 0;
+        const wr = ((_f = p.wr) != null ? _f : 0) | 0;
         if (wr >= 0 && wr < this.wrArray.length) {
           this.groupArray[wr].push(p);
         }
@@ -190,7 +208,7 @@ class Brightsky extends utils.Adapter {
       this.config.forecastDays = 7;
     }
     this.config.hourlyForecastDays = Math.max(
-      Math.min((_f = this.config.hourlyForecastDays) != null ? _f : 0, (_g = this.config.forecastDays) != null ? _g : 0),
+      Math.min((_g = this.config.hourlyForecastDays) != null ? _g : 0, (_h = this.config.forecastDays) != null ? _h : 0),
       0
     );
     if (this.config.createDaily) {
@@ -271,32 +289,41 @@ class Brightsky extends utils.Adapter {
     if (this.weatherTimeout[2]) {
       this.clearTimeout(this.weatherTimeout[2]);
     }
-    await this.weatherDailyUpdate();
-    let loopTime = 1e5;
-    if (!this.config.createDailyCustomInterval) {
-      if ((/* @__PURE__ */ new Date()).getHours() >= 5 && (/* @__PURE__ */ new Date()).getHours() < 18) {
-        loopTime = (/* @__PURE__ */ new Date()).setHours(18, 0, 0, 0);
-      } else if ((/* @__PURE__ */ new Date()).getHours() >= 18) {
-        loopTime = (/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0);
-      } else {
-        loopTime = (/* @__PURE__ */ new Date()).setHours(5, 0, 0, 0);
-      }
+    const success = await this.weatherDailyUpdate();
+    let loopTime;
+    if (success) {
+      this.dailyFailureCount = 0;
+      loopTime = this.getNextDailyUpdateTime(Date.now()) + 3e4 + Math.ceil(Math.random() * 3e4) - Date.now();
+      loopTime = Math.max(loopTime, 15 * 6e4);
     } else {
-      loopTime = (/* @__PURE__ */ new Date()).setHours(
-        Math.min((/* @__PURE__ */ new Date()).getHours() + this.config.createDailyCustomInterval, 24),
-        0,
-        0,
-        0
-      );
+      loopTime = DAILY_RETRY_DELAYS_MS[Math.min(this.dailyFailureCount, DAILY_RETRY_DELAYS_MS.length - 1)] + Math.ceil(Math.random() * 3e4);
+      this.dailyFailureCount++;
+      this.log.info(`Daily weather update failed, retrying in ${Math.round(loopTime / 6e4)} minutes.`);
     }
-    loopTime = loopTime + 3e4 + Math.ceil(Math.random() * 3e4) - Date.now();
-    if (loopTime <= 0) {
-      loopTime = loopTime + 24 * 60 * 60 * 1e3;
-    }
-    loopTime = Math.max(loopTime, 15 * 6e4);
     this.weatherTimeout[2] = this.setTimeout(() => {
       void this.weatherDailyLoop();
     }, loopTime);
+  }
+  /**
+   * Returns the next regular slot for the daily update after `now`:
+   * 5:00, 18:00 and midnight - or every createDailyCustomInterval hours (aligned to full hours,
+   * capped at midnight) if configured.
+   *
+   * @param now current time in epoch milliseconds
+   * @returns epoch milliseconds of the next slot
+   */
+  getNextDailyUpdateTime(now) {
+    const hour = this.zonedTime.parts(now).hour;
+    if (this.config.createDailyCustomInterval) {
+      return this.zonedTime.atHour(now, Math.min(hour + this.config.createDailyCustomInterval, 24));
+    }
+    if (hour < 5) {
+      return this.zonedTime.atHour(now, 5);
+    }
+    if (hour < 18) {
+      return this.zonedTime.atHour(now, 18);
+    }
+    return this.zonedTime.startOfDay(now, 1);
   }
   /**
    * Fetches and processes daily weather forecast data from BrightSky API
@@ -306,13 +333,11 @@ class Brightsky extends utils.Adapter {
    */
   async weatherDailyUpdate() {
     var _a;
-    const startTime = new Date((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0)).toISOString();
+    const now = Date.now();
+    const startTime = new Date(this.zonedTime.startOfDay(now)).toISOString();
     const forecastDaysCount = this.config.forecastDays || 0;
     const daysToAdd = Math.max(0, forecastDaysCount - 1);
-    const endDate = /* @__PURE__ */ new Date();
-    endDate.setDate(endDate.getDate() + daysToAdd);
-    endDate.setHours(23, 59, 59, 999);
-    const endTime = endDate.toISOString();
+    const endTime = new Date(this.zonedTime.startOfDay(now, daysToAdd + 1) - 1).toISOString();
     try {
       const response = await this.fetch(
         `${this.apiBaseUrl}/weather?${this.posId}&max_dist=${this.config.maxDistance}&date=${startTime}&last_date=${endTime}`
@@ -330,7 +355,6 @@ class Brightsky extends utils.Adapter {
           const weatherArr = [];
           const resultArr = [];
           const rawHourlyByDay = [];
-          const currentDay = new Date((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0)).getTime();
           for (const item of result.data.weather) {
             if (!item) {
               continue;
@@ -340,9 +364,10 @@ class Brightsky extends utils.Adapter {
               item.wind_speed,
               item.relative_humidity
             );
-            const day = Math.floor(
-              (new Date(item.timestamp).getTime() - currentDay) / (24 * 60 * 60 * 1e3)
-            );
+            const day = this.zonedTime.dayIndex(item.timestamp, now);
+            if (day < 0 || day > daysToAdd) {
+              continue;
+            }
             if (weatherArr[day] === void 0) {
               weatherArr[day] = {};
             }
@@ -353,8 +378,7 @@ class Brightsky extends utils.Adapter {
               const { fallback_source_ids: _ignored, ...itemFiltered } = item;
               let timeLabel;
               if (item.timestamp) {
-                const ts = new Date(item.timestamp);
-                timeLabel = `${ts.getHours().toString().padStart(2, "0")}:${ts.getMinutes().toString().padStart(2, "0")}`;
+                timeLabel = this.zonedTime.timeLabel(item.timestamp);
               }
               const hourlyItem = {
                 _label: timeLabel,
@@ -374,6 +398,9 @@ class Brightsky extends utils.Adapter {
             }
           }
           for (let i = 0; i < weatherArr.length; i++) {
+            if (weatherArr[i] === void 0) {
+              break;
+            }
             this.log.debug(`Processing daily data for day ${i}: ${JSON.stringify(weatherArr[i])}`);
             const dailyData = this.aggregateWeatherValues(weatherArr[i], {
               timestamp: "middle",
@@ -389,9 +416,7 @@ class Brightsky extends utils.Adapter {
               computeSolarEstimate: true,
               emitConditionUI: true
             });
-            const currentDayLocal = new Date((/* @__PURE__ */ new Date()).setHours(12, 0, 0, 0));
-            const targetDate = new Date(currentDayLocal);
-            targetDate.setDate(currentDayLocal.getDate() + i);
+            const targetDate = new Date(this.zonedTime.atHour(now, 12, i));
             const times = this.getSunTimes(
               targetDate,
               parseFloat(this.config.position.split(",")[0]),
@@ -403,8 +428,8 @@ class Brightsky extends utils.Adapter {
             }
             const date = new Date(dailyData.timestamp);
             const systemLanguage = this.library.getLocalLanguage();
-            dailyData.dayName_short = date.toLocaleString(systemLanguage, { weekday: "short" });
-            dailyData.dayName_long = date.toLocaleString(systemLanguage, { weekday: "long" });
+            dailyData.dayName_short = this.zonedTime.format(date, systemLanguage, { weekday: "short" });
+            dailyData.dayName_long = this.zonedTime.format(date, systemLanguage, { weekday: "long" });
             const { dayData, nightData } = this.calculateDayNightData(
               weatherArr[i],
               times.sunrise,
@@ -419,11 +444,15 @@ class Brightsky extends utils.Adapter {
           }
           await this.library.writeFromJson("daily.r", "weather.daily", import_definition.genericStateObjects, resultArr, true);
           await this.setState("info.connection", true, true);
+          return true;
         }
       }
+      this.log.warn("Daily weather data response contained no weather data.");
+      return false;
     } catch (error) {
       this.handleFetchError(error);
       await this.setState("info.connection", false, true);
+      return false;
     }
   }
   /**
@@ -443,8 +472,8 @@ class Brightsky extends utils.Adapter {
     if (times.sunrise && times.sunset && !isNaN(times.sunrise.getTime()) && !isNaN(times.sunset.getTime())) {
       return { sunrise: times.sunrise, sunset: times.sunset, hasSunTimes: true };
     }
-    const dayStart = new Date(new Date(date).setHours(0, 0, 0, 0));
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1e3 - 1);
+    const dayStart = new Date(this.zonedTime.startOfDay(date));
+    const dayEnd = new Date(this.zonedTime.startOfDay(date, 1) - 1);
     return times.alwaysUp ? { sunrise: dayStart, sunset: dayEnd, hasSunTimes: false } : { sunrise: dayEnd, sunset: dayStart, hasSunTimes: false };
   }
   /**
@@ -670,19 +699,153 @@ class Brightsky extends utils.Adapter {
     }, nextInterval);
   }
   /**
+   * Fetches the raw current_weather response from the BrightSky API.
+   *
+   * With a configured DWD/WMO station, Bright Sky does not fill parameters the station
+   * does not measure (condition, cloud_cover, visibility, ...) from neighbouring stations
+   * and defaults the icon to "clear-day" (issue #154). Querying by the station's own
+   * coordinates keeps the station as primary source but lets Bright Sky fill missing
+   * values via fallback stations. The coordinates are resolved once from the sources of
+   * a station-id request and cached; if that fails, the station-id response is used as is.
+   *
+   * @returns parsed JSON response of the current_weather endpoint
+   */
+  async fetchCurrentWeatherData() {
+    var _a, _b;
+    const useStationFallback = !!(this.config.dwd_station_id || this.config.wmo_station) && this.config.stationFallback !== false;
+    if (useStationFallback && this.stationCoords) {
+      const filled = await this.fetchCurrentWeatherByUrl(
+        `${this.apiBaseUrl}/current_weather?lat=${this.stationCoords.lat}&lon=${this.stationCoords.lon}&max_dist=${this.config.maxDistance}`
+      );
+      this.logStationFallbackOnce(filled);
+      return filled;
+    }
+    const data = await this.fetchCurrentWeatherByUrl(
+      `${this.apiBaseUrl}/current_weather?${this.posId}&max_dist=${this.config.maxDistance}`
+    );
+    if (!useStationFallback) {
+      return data;
+    }
+    const coords = this.getStationCoordsFromResponse(data);
+    if (!coords) {
+      this.log.debug(
+        "Could not resolve station coordinates for current weather - using station ID query without fallback stations."
+      );
+      return data;
+    }
+    this.stationCoords = coords;
+    this.log.debug(
+      `Resolved station coordinates for current weather: lat=${coords.lat}, lon=${coords.lon}. Using them to allow fallback stations for missing values.`
+    );
+    try {
+      const filled = await this.fetchCurrentWeatherByUrl(
+        `${this.apiBaseUrl}/current_weather?lat=${coords.lat}&lon=${coords.lon}&max_dist=${this.config.maxDistance}`
+      );
+      const primaryId = (_a = filled == null ? void 0 : filled.weather) == null ? void 0 : _a.source_id;
+      const stationIds = ((_b = data == null ? void 0 : data.sources) != null ? _b : []).map((source) => source == null ? void 0 : source.id);
+      if (primaryId != null && !stationIds.includes(primaryId)) {
+        this.log.debug(
+          `Primary source ${primaryId} of the coordinate query is not the configured station (${stationIds.join(", ")}).`
+        );
+      }
+      this.logStationFallbackOnce(filled);
+      return filled;
+    } catch (error) {
+      this.log.debug(
+        `Current weather query by station coordinates failed, using station ID response: ${String(error)}`
+      );
+      return data;
+    }
+  }
+  /**
+   * Logs once per adapter start (info level) which current weather values of the configured
+   * station were filled from other stations, with name, ID and distance of those stations.
+   * Users who configure a station should know that not every value is measured there.
+   *
+   * @param data parsed current_weather response of the coordinate query
+   */
+  logStationFallbackOnce(data) {
+    var _a, _b, _c, _d;
+    if (this.stationFallbackLogged) {
+      return;
+    }
+    const fallback = (_b = (_a = data == null ? void 0 : data.weather) == null ? void 0 : _a.fallback_source_ids) != null ? _b : {};
+    const keys = Object.keys(fallback);
+    if (keys.length === 0) {
+      return;
+    }
+    this.stationFallbackLogged = true;
+    const sources = Array.isArray(data == null ? void 0 : data.sources) ? data.sources : [];
+    const fieldsBySource = /* @__PURE__ */ new Map();
+    for (const key of keys.sort()) {
+      const id = fallback[key];
+      fieldsBySource.set(id, [...(_c = fieldsBySource.get(id)) != null ? _c : [], key]);
+    }
+    const primary = sources.find((source) => {
+      var _a2;
+      return (source == null ? void 0 : source.id) === ((_a2 = data == null ? void 0 : data.weather) == null ? void 0 : _a2.source_id);
+    });
+    const describe = (source, id, withDistance = true) => {
+      var _a2;
+      if (!source) {
+        return `source ${String(id)}`;
+      }
+      const stationId = source.dwd_station_id || source.wmo_station_id || source.id;
+      const distance = withDistance && typeof source.distance === "number" ? `, ${(source.distance / 1e3).toFixed(1)} km away` : "";
+      return `${(_a2 = source.station_name) != null ? _a2 : "unknown"} (${stationId}${distance})`;
+    };
+    const parts = [...fieldsBySource.entries()].map(
+      ([id, fields]) => `${describe(
+        sources.find((source) => (source == null ? void 0 : source.id) === id),
+        id
+      )}: ${fields.join(", ")}`
+    );
+    this.log.info(
+      `Current weather: station ${describe(primary, (_d = data == null ? void 0 : data.weather) == null ? void 0 : _d.source_id, false)} does not provide all values. Missing values are taken from other stations within ${this.config.maxDistance / 1e3} km - ${parts.join("; ")}. This message is logged once per adapter start.`
+    );
+  }
+  /**
+   * Fetches a current_weather URL and returns the parsed JSON.
+   *
+   * @param url full request URL
+   * @returns parsed JSON response
+   */
+  async fetchCurrentWeatherByUrl(url) {
+    const response = await this.fetch(url);
+    if (response.status !== 200) {
+      throw this.createHttpError("current weather data", response);
+    }
+    return response.json();
+  }
+  /**
+   * Extracts the coordinates of the primary source from a current_weather response.
+   * Prefers the source matching weather.source_id, falls back to the first source.
+   *
+   * @param data parsed current_weather response
+   * @returns coordinates or null if not available
+   */
+  getStationCoordsFromResponse(data) {
+    var _a;
+    const sources = Array.isArray(data == null ? void 0 : data.sources) ? data.sources : [];
+    const source = (_a = sources.find((s) => {
+      var _a2;
+      return (s == null ? void 0 : s.id) === ((_a2 = data == null ? void 0 : data.weather) == null ? void 0 : _a2.source_id);
+    })) != null ? _a : sources[0];
+    const lat = source == null ? void 0 : source.lat;
+    const lon = source == null ? void 0 : source.lon;
+    if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return null;
+    }
+    return { lat, lon };
+  }
+  /**
    * Fetches and processes current weather data from BrightSky API
    * Updates current weather states with latest observations
    */
   async weatherCurrentlyUpdate() {
     var _a;
     try {
-      const response = await this.fetch(
-        `${this.apiBaseUrl}/current_weather?${this.posId}&max_dist=${this.config.maxDistance}`
-      );
-      if (response.status !== 200) {
-        throw this.createHttpError("current weather data", response);
-      }
-      const result = { data: await response.json() };
+      const result = { data: await this.fetchCurrentWeatherData() };
       if (result.data) {
         this.log.debug(`Currently weather data fetched successfully: ${JSON.stringify(result.data)}`);
         if (result.data.weather) {

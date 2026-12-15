@@ -6,6 +6,9 @@ process.env.TS_NODE_IGNORE_WARNINGS = 'TRUE';
 process.env.TS_NODE_PROJECT = 'tsconfig.json';
 // Make ts-node respect the "include" key in tsconfig.json
 process.env.TS_NODE_FILES = 'TRUE';
+// TS 6 requires an explicit rootDir as soon as test files import modules from sub folders (src/lib).
+// Only for ts-node, the build (tsconfig.build.json) must keep src/ as root.
+process.env.TS_NODE_COMPILER_OPTIONS = JSON.stringify({ rootDir: './' });
 
 // Don't silently swallow unhandled rejections
 process.on('unhandledRejection', (e) => {

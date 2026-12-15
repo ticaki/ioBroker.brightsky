@@ -33,6 +33,46 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "timeZone": {
+                    "type": "autocomplete",
+                    "freeSolo": true,
+                    "noTranslation": true,
+                    "label": "timeZone",
+                    "tooltip": "timeZoneTooltip",
+                    "options": [
+                        { "value": "", "label": "System" },
+                        { "value": "Europe/Berlin", "label": "Europe/Berlin" },
+                        { "value": "Europe/Vienna", "label": "Europe/Vienna" },
+                        { "value": "Europe/Zurich", "label": "Europe/Zurich" },
+                        { "value": "Europe/Amsterdam", "label": "Europe/Amsterdam" },
+                        { "value": "Europe/Brussels", "label": "Europe/Brussels" },
+                        { "value": "Europe/Luxembourg", "label": "Europe/Luxembourg" },
+                        { "value": "Europe/Paris", "label": "Europe/Paris" },
+                        { "value": "Europe/Rome", "label": "Europe/Rome" },
+                        { "value": "Europe/Madrid", "label": "Europe/Madrid" },
+                        { "value": "Europe/Lisbon", "label": "Europe/Lisbon" },
+                        { "value": "Europe/London", "label": "Europe/London" },
+                        { "value": "Europe/Dublin", "label": "Europe/Dublin" },
+                        { "value": "Europe/Copenhagen", "label": "Europe/Copenhagen" },
+                        { "value": "Europe/Oslo", "label": "Europe/Oslo" },
+                        { "value": "Europe/Stockholm", "label": "Europe/Stockholm" },
+                        { "value": "Europe/Helsinki", "label": "Europe/Helsinki" },
+                        { "value": "Europe/Warsaw", "label": "Europe/Warsaw" },
+                        { "value": "Europe/Prague", "label": "Europe/Prague" },
+                        { "value": "Europe/Budapest", "label": "Europe/Budapest" },
+                        { "value": "Europe/Athens", "label": "Europe/Athens" },
+                        { "value": "Europe/Kyiv", "label": "Europe/Kyiv" },
+                        { "value": "Europe/Moscow", "label": "Europe/Moscow" },
+                        { "value": "UTC", "label": "UTC" }
+                    ],
+                    "default": "",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
                 "headerLocation": {
                     "type": "header",
                     "size": 5,
@@ -127,6 +167,19 @@
                     "md": 6,
                     "lg": 4,
                     "xl": 4
+                },
+                "stationFallback": {
+                    "type": "checkbox",
+                    "label": "stationFallback",
+                    "help": "stationFallbackHelp",
+                    "hidden": "!data.dwd_station_id && !data.wmo_station",
+                    "default": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
 
                 "divider1": {

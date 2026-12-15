@@ -848,5 +848,171 @@ tests.integration(path.join(__dirname, '..'), {
                 });
             }).timeout(40000);
         });
+
+        suite('Configured time zone', getHarness => {
+            let harness;
+
+            before(() => {
+                harness = getHarness();
+            });
+
+            it('uses the configured time zone for day boundaries, labels and weekday names', () => {
+                return new Promise(async (resolve, reject) => {
+                    try {
+                        // UTC+14 - far away from any host time zone, so host based day logic would fail here
+                        const timeZone = 'Pacific/Kiritimati';
+                        harness = getHarness();
+                        const obj = await harness.objects.getObject('system.adapter.brightsky.0');
+
+                        Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
+                            position: GERMAN_COORDINATES,
+                            dwd_station_id: '',
+                            wmo_station: '',
+                            language: 'en',
+                            timeZone,
+                            forecastDays: 3,
+                            hourlyForecastDays: 1,
+                            createCurrently: false,
+                            createHourly: false,
+                            createDaily: true,
+                            createRadar: false,
+                            createRadarData: false,
+                            panels: [],
+                        });
+
+                        harness.objects.setObject(obj._id, obj);
+                        await harness.startAdapterAndWait();
+                        await wait(8000);
+
+                        const ids = [
+                            'brightsky.0.daily.00.hourly.00.timestamp',
+                            'brightsky.0.daily.00.dayName_long',
+                        ];
+                        const states = await readStates(harness, ids);
+
+                        // The first hour of today starts at local midnight of the configured zone.
+                        // The time label (_label) is stored as name of the hourly channel.
+                        const hourChannel = await harness.objects.getObjectAsync('brightsky.0.daily.00.hourly.00');
+                        expect(hourChannel?.common?.name, 'label of the first hour in daily.00').to.equal('00:00');
+                        const midnight = parseInt(new Intl.DateTimeFormat('en-US', {
+                            timeZone,
+                            hourCycle: 'h23',
+                            hour: 'numeric',
+                        }).format(new Date(states[ids[0]])), 10);
+                        expect(midnight, 'hour of daily.00.hourly.00.timestamp in the configured zone').to.equal(0);
+                        const expectedWeekday = new Date().toLocaleString('en', { weekday: 'long', timeZone });
+                        expect(states[ids[1]], 'daily.00.dayName_long').to.equal(expectedWeekday);
+
+                        console.log(`✅ daily.00 starts at 00:00 ${timeZone} (${states[ids[1]]})`);
+                        await harness.stopAdapter();
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            }).timeout(40000);
+        });
+
+        // Issue #154: with a configured DWD station, current weather must be queried by the
+        // station's coordinates so Bright Sky fills missing values (condition, cloud_cover)
+        // from fallback stations instead of defaulting the icon to "clear-day".
+        suite('should fill current weather of a DWD station from fallback stations', getHarness => {
+            let harness;
+
+            before(() => {
+                harness = getHarness();
+            });
+
+            it('uses station coordinates for current_weather when dwd_station_id is set', () => {
+                return new Promise(async (resolve, reject) => {
+                    try {
+                        harness = getHarness();
+                        const obj = await harness.objects.getObject('system.adapter.brightsky.0');
+
+                        Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
+                            position: GERMAN_COORDINATES,
+                            dwd_station_id: '03442',
+                            wmo_station: '',
+                            createCurrently: true,
+                            createHourly: false,
+                            createDaily: false,
+                            createRadar: false,
+                            createRadarData: false,
+                            panels: [],
+                        });
+
+                        harness.objects.setObject(obj._id, obj);
+                        await harness.startAdapterAndWait();
+                        await wait(15000);
+
+                        const stateIds = await harness.dbConnection.getStateIDs('brightsky.0.current.*');
+                        const values = await readStates(harness, stateIds);
+
+                        expect(values['brightsky.0.current.condition'], 'condition from fallback station').to.equal(
+                            'fog',
+                        );
+                        expect(values['brightsky.0.current.icon'], 'icon from coordinate query').to.equal('fog');
+                        expect(values['brightsky.0.current.cloud_cover'], 'cloud_cover from fallback station').to.equal(
+                            100,
+                        );
+
+                        console.log('✅ DWD station current weather filled from fallback stations (fog)');
+                        await harness.stopAdapter();
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            }).timeout(40000);
+        });
+
+        suite('should query only the DWD station when fallback stations are disabled', getHarness => {
+            let harness;
+
+            before(() => {
+                harness = getHarness();
+            });
+
+            it('queries only the station when stationFallback is disabled', () => {
+                return new Promise(async (resolve, reject) => {
+                    try {
+                        harness = getHarness();
+                        const obj = await harness.objects.getObject('system.adapter.brightsky.0');
+
+                        Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
+                            position: GERMAN_COORDINATES,
+                            dwd_station_id: '03442',
+                            wmo_station: '',
+                            stationFallback: false,
+                            createCurrently: true,
+                            createHourly: false,
+                            createDaily: false,
+                            createRadar: false,
+                            createRadarData: false,
+                            panels: [],
+                        });
+
+                        harness.objects.setObject(obj._id, obj);
+                        await harness.startAdapterAndWait();
+                        await wait(15000);
+
+                        const values = await readStates(harness, ['brightsky.0.current.icon']);
+                        // Station-only answer of the mock: no condition/cloud_cover, icon defaults to clear-day
+                        expect(values['brightsky.0.current.icon'], 'icon of the station-only query').to.equal(
+                            'clear-day',
+                        );
+
+                        console.log('✅ stationFallback=false keeps the station-only query');
+                        await harness.stopAdapter();
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            }).timeout(40000);
+        });
     }
 });

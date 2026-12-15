@@ -161,8 +161,10 @@
   "native": {
     "position": "",
     "language": "",
+    "timeZone": "",
     "pollInterval": 1,
     "maxDistance": 50000,
+    "stationFallback": true,
     "apiBaseUrl": ""
   },
   "objects": [],
