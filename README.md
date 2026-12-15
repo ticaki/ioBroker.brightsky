@@ -92,7 +92,7 @@ The data is as follows Provided:
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.3.0 (2026-12-15)
 - (ticaki) Fixed: if the daily forecast update fails (e.g. Bright Sky outage at midnight), it is retried after 15/30/60 minutes instead of waiting until 5:00 or 18:00 - previously the forecast could show the previous day until the evening
 - (ticaki) Fixed: on days around the daylight saving time switch, hours were assigned to the wrong day in `daily.XX` (e.g. the 00:00 or 23:00 hour belonged to the neighbouring day)
 - (ticaki) Added: optional time zone setting for day boundaries, time labels and the daily update times - useful if ioBroker runs in UTC (e.g. Docker). Default: system time zone, nothing changes
@@ -120,11 +120,6 @@ The data is as follows Provided:
 
 ### 1.0.1 (2026-02-20)
 - (ticaki) sunrise and sunset fixed
-
-### 1.0.0 (2026-01-10)
-- (ticaki) fixed: states/timezone/translation
-- (ticaki) Customisable update interval for Daily (expert)
-- (ticaki) BREAKING: remove forHomoran states
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

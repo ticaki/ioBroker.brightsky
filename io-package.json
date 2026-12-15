@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "brightsky",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "news": {
       "1.3.0": {
         "en": "Fixed: a failed daily forecast update (e.g. Bright Sky outage at midnight) is retried after 15/30/60 minutes instead of waiting until 5:00 or 18:00\nFixed: on days around the daylight saving time switch, hours were assigned to the wrong day in `daily.XX`\nAdded: optional time zone setting for day boundaries, time labels and daily update times (default: system time zone)\nFixed: with a configured DWD/WMO station, missing current weather values (e.g. condition, cloud cover, icon) are filled from other stations; new option \"Fill missing values from other stations\" (default on)",
@@ -93,19 +93,6 @@
         "pl": "Poprawił kilka ról dla Lovelance\nDodano warunek Interfejs\nCiśnienie powietrza i wilgotność są teraz całkowite\nDodano ciśnienie powietrza do danych dziennych\nUlepszone rejestrowanie błędów",
         "uk": "Виправлено деякі ролі для Lovelance\nДодана умова УІ\nПовітряний тиск і вологість тепер цілі\nДодано тиск повітря до щоденних даних\nПокращувати журнал помилок",
         "zh-cn": "纠正了Lovelance的一些角色\n添加条件 用户\n气压和湿度现在是整数\n每日数据增加气压\n改进错误记录"
-      },
-      "0.6.6": {
-        "en": "Added apparent temperature datapoints for current, hourly, and daily weather data",
-        "de": "Zusätzlich gefühlte Temperaturwerte für aktuelle, stündliche und tägliche Wetterdaten",
-        "ru": "Добавлены кажущиеся температурные данные для текущих, часовых и ежедневных данных о погоде",
-        "pt": "Pontos de dados de temperatura aparentes para dados meteorológicos atuais, horários e diários",
-        "nl": "Toegevoegd schijnbare temperatuurgegevenspunten voor actuele, uur- en dagweergegevens",
-        "fr": "Ajout de points de données de température apparente pour les données météorologiques courantes, horaires et quotidiennes",
-        "it": "Aggiunti i dati di temperatura apparenti per i dati attuali, tempestivi e meteorologici giornalieri",
-        "es": "Se agregaron datos de temperatura aparente para datos actuales, horales y meteorológicos diarios",
-        "pl": "Dodano widoczne punkty temperatury dla bieżących, godzinowych i dziennych danych pogodowych",
-        "uk": "Додані видимі температурні точки для поточних, часових і щоденних погодних даних",
-        "zh-cn": "增加了当前、小时和每日天气数据的表面温度数据点"
       }
     },
     "titleLang": {

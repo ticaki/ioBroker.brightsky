@@ -1,4 +1,9 @@
 # Older changes
+## 1.0.0 (2026-01-10)
+- (ticaki) fixed: states/timezone/translation
+- (ticaki) Customisable update interval for Daily (expert)
+- (ticaki) BREAKING: remove forHomoran states
+
 ## 0.6.7 (2025-10-26)
 - (ticaki) Corrected some roles for Lovelance
 - (ticaki) Added conditionUI
