@@ -62,10 +62,11 @@ class Brightsky extends utils.Adapter {
   zonedTime = new import_zonedTime.ZonedTime();
   // Number of consecutive failed daily updates, drives the retry delay
   dailyFailureCount = 0;
-  // Base URL of the Bright Sky API. Overridable via the BRIGHTSKY_API_BASE environment
-  // variable - used by the integration tests to point at a local mock server (so no real
-  // requests hit api.brightsky.dev), and usable in production against a self-hosted instance.
-  apiBaseUrl = process.env.BRIGHTSKY_API_BASE || "https://api.brightsky.dev";
+  // Base URL of the Bright Sky API. Overridable via the hidden native config value
+  // `apiBaseUrl` (not shown in the admin UI) - used by the integration tests to point at a
+  // local mock server (so no real requests hit api.brightsky.dev), and usable in production
+  // against a self-hosted instance. Set in onReady() once the config is available.
+  apiBaseUrl = "https://api.brightsky.dev";
   /**
    * Creates a new instance of the Brightsky adapter
    *
@@ -98,6 +99,11 @@ class Brightsky extends utils.Adapter {
       native: {}
     });
     await this.setState("info.connection", false, true);
+    const configuredApiBaseUrl = typeof this.config.apiBaseUrl === "string" ? this.config.apiBaseUrl.trim().replace(/\/+$/, "") : "";
+    if (configuredApiBaseUrl) {
+      this.apiBaseUrl = configuredApiBaseUrl;
+      this.log.info(`Using custom Bright Sky API base URL: ${this.apiBaseUrl}`);
+    }
     const timeZone = ((_a = this.config.timeZone) != null ? _a : "").trim();
     if (timeZone && !import_zonedTime.ZonedTime.isValidTimeZone(timeZone)) {
       this.log.warn(`Invalid time zone '${timeZone}' - using the time zone of the system instead.`);

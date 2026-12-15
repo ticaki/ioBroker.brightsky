@@ -10,14 +10,14 @@ const dailyFixture = require('./data/daily_weather.json');
 
 // A local mock server answers every Bright Sky endpoint from the fixtures. The
 // adapter (spawned as a SEPARATE process by the harness) is pointed at it via
-// the BRIGHTSKY_API_BASE env var, so the tests never reach the real API.
+// the hidden native config value `apiBaseUrl`, so the tests never reach the real API.
 // Started lazily on first use and reused across all suites.
 let mockServer = null;
-const getMockEnv = async () => {
+const getMockBaseUrl = async () => {
     if (!mockServer) {
         mockServer = await startMockServer();
     }
-    return { BRIGHTSKY_API_BASE: mockServer.url };
+    return mockServer.url;
 };
 after(async () => {
     if (mockServer) {
@@ -73,6 +73,7 @@ tests.integration(path.join(__dirname, '..'), {
 
                     // Konfiguration setzen
                     Object.assign(obj.native, {
+                        apiBaseUrl: await getMockBaseUrl(),
                         position: GERMAN_COORDINATES,
                         maxDistance: 50000,
                         hours: 24,
@@ -102,7 +103,7 @@ tests.integration(path.join(__dirname, '..'), {
 
                     console.log('✅ Step 1: Configuration written, starting adapter...');
 
-                    await harness.startAdapterAndWait(false, await getMockEnv());
+                    await harness.startAdapterAndWait();
 
                     console.log('✅ Step 2: Adapter started');
 
@@ -367,6 +368,7 @@ tests.integration(path.join(__dirname, '..'), {
 
                         console.log('🔍 Step 2: Updating adapter config...');
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             createCurrently: false,
                             createHourly: true,
@@ -382,7 +384,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         console.log('🔍 Step 3: Starting adapter...');
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         console.log('✅ Step 4: Adapter started');
 
                         console.log('⏳ Step 5: Waiting 20 seconds for states...');
@@ -449,6 +451,7 @@ tests.integration(path.join(__dirname, '..'), {
                         
                         // Configure with radar enabled but radar data disabled
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             createCurrently: false,
                             createHourly: false,
@@ -460,7 +463,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         console.log('✅ Step 1: Adapter started');
 
                         await wait(20000);
@@ -517,6 +520,7 @@ tests.integration(path.join(__dirname, '..'), {
                         
                         // Configure with both radar and radar data enabled
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             createCurrently: false,
                             createHourly: false,
@@ -528,7 +532,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         console.log('✅ Step 1: Adapter started');
 
                         await wait(20000);
@@ -585,6 +589,7 @@ tests.integration(path.join(__dirname, '..'), {
                         
                         // Configure with radar disabled (createRadarData value shouldn't matter)
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             createCurrently: false,
                             createHourly: true,  // Enable at least one to start adapter
@@ -596,7 +601,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         console.log('✅ Step 1: Adapter started');
 
                         await wait(20000);
@@ -643,6 +648,7 @@ tests.integration(path.join(__dirname, '..'), {
 
                         // Configure with radar enabled
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             createCurrently: false,
                             createHourly: false,
@@ -654,7 +660,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         console.log('✅ Step 1: Adapter started');
 
                         await wait(20000);
@@ -757,6 +763,7 @@ tests.integration(path.join(__dirname, '..'), {
                         const obj = await harness.objects.getObject('system.adapter.brightsky.0');
 
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             language: 'de',
                             createCurrently: true,
@@ -768,7 +775,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         await wait(15000);
 
                         const stateIds = await harness.dbConnection.getStateIDs('brightsky.0.*');
@@ -807,6 +814,7 @@ tests.integration(path.join(__dirname, '..'), {
                         const obj = await harness.objects.getObject('system.adapter.brightsky.0');
 
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: '52.52', // invalid: only a single coordinate
                             dwd_station_id: '',
                             wmo_station: '',
@@ -819,7 +827,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         await wait(8000);
 
                         const stateIds = await harness.dbConnection.getStateIDs('brightsky.0.*');
@@ -857,6 +865,7 @@ tests.integration(path.join(__dirname, '..'), {
                         const obj = await harness.objects.getObject('system.adapter.brightsky.0');
 
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             dwd_station_id: '',
                             wmo_station: '',
@@ -873,7 +882,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         await wait(8000);
 
                         const ids = [
@@ -922,6 +931,7 @@ tests.integration(path.join(__dirname, '..'), {
                         const obj = await harness.objects.getObject('system.adapter.brightsky.0');
 
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             dwd_station_id: '03442',
                             wmo_station: '',
@@ -934,7 +944,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         await wait(15000);
 
                         const stateIds = await harness.dbConnection.getStateIDs('brightsky.0.current.*');
@@ -972,6 +982,7 @@ tests.integration(path.join(__dirname, '..'), {
                         const obj = await harness.objects.getObject('system.adapter.brightsky.0');
 
                         Object.assign(obj.native, {
+                            apiBaseUrl: await getMockBaseUrl(),
                             position: GERMAN_COORDINATES,
                             dwd_station_id: '03442',
                             wmo_station: '',
@@ -985,7 +996,7 @@ tests.integration(path.join(__dirname, '..'), {
                         });
 
                         harness.objects.setObject(obj._id, obj);
-                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await harness.startAdapterAndWait();
                         await wait(15000);
 
                         const values = await readStates(harness, ['brightsky.0.current.icon']);
