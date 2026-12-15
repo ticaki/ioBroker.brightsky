@@ -45,6 +45,13 @@ declare global {
              */
             maxDistance: number;
 
+            /**
+             * Base URL of the Bright Sky API. Not shown in the admin UI.
+             * Empty string = default https://api.brightsky.dev.
+             * Used by the integration tests to point at a local mock server.
+             */
+            apiBaseUrl: string;
+
             pollIntervalCurrently: number;
 
             createCurrently: boolean;

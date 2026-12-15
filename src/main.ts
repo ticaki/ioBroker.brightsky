@@ -49,10 +49,11 @@ class Brightsky extends utils.Adapter {
     // This is distinct from the processed radarData array, which contains converted/processed values.
     rawRadarData: BrightskyRadarItem[] = [];
     radarRotationTimeout: ioBroker.Timeout | null | undefined = undefined;
-    // Base URL of the Bright Sky API. Overridable via the BRIGHTSKY_API_BASE environment
-    // variable - used by the integration tests to point at a local mock server (so no real
-    // requests hit api.brightsky.dev), and usable in production against a self-hosted instance.
-    apiBaseUrl: string = process.env.BRIGHTSKY_API_BASE || 'https://api.brightsky.dev';
+    // Base URL of the Bright Sky API. Overridable via the hidden native config value
+    // `apiBaseUrl` (not shown in the admin UI) - used by the integration tests to point at a
+    // local mock server (so no real requests hit api.brightsky.dev), and usable in production
+    // against a self-hosted instance. Set in onReady() once the config is available.
+    apiBaseUrl: string = 'https://api.brightsky.dev';
 
     /**
      * Creates a new instance of the Brightsky adapter
@@ -88,6 +89,13 @@ class Brightsky extends utils.Adapter {
         });
 
         await this.setState('info.connection', false, true);
+
+        const configuredApiBaseUrl =
+            typeof this.config.apiBaseUrl === 'string' ? this.config.apiBaseUrl.trim().replace(/\/+$/, '') : '';
+        if (configuredApiBaseUrl) {
+            this.apiBaseUrl = configuredApiBaseUrl;
+            this.log.info(`Using custom Bright Sky API base URL: ${this.apiBaseUrl}`);
+        }
 
         await this.library.init();
 

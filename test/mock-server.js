@@ -4,9 +4,9 @@
  * Local mock of the Bright Sky API for the integration tests.
  *
  * A tiny HTTP server that answers every Bright Sky endpoint from local fixtures.
- * The adapter is pointed at it via the BRIGHTSKY_API_BASE environment variable
- * (passed to the spawned adapter process by the harness), so the tests never hit
- * the real api.brightsky.dev / DWD servers.
+ * The adapter is pointed at it via the hidden native config value `apiBaseUrl`
+ * (written into the instance object before the harness starts the adapter), so the
+ * tests never hit the real api.brightsky.dev / DWD servers.
  *
  * This is a localhost server rather than an in-process fetch mock because
  * @iobroker/testing spawns the adapter as a SEPARATE process - a fetch override
