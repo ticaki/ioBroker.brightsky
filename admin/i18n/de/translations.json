@@ -83,6 +83,8 @@
     "Advanced": "Erweitert",
     "weatherTextLanguage": "Sprache der Wettertexte",
     "weatherTextLanguageTooltip": "Sprache für übersetzte Statuswerte (Wetterzustand, Windrichtung, Wochentage). 'System' verwendet die ioBroker-Systemsprache.",
+    "timeZone": "Zeitzone",
+    "timeZoneTooltip": "Zeitzone für Tagesgrenzen, Uhrzeit-Labels und die Aktualisierungszeiten der Tagesvorhersage. 'System' (leer) verwendet die Zeitzone des ioBroker-Hosts. Nur nötig, wenn der Host in einer anderen Zeitzone läuft als dein Standort (z. B. UTC in Docker).",
     "stationFallback": "Fehlende Werte von anderen Stationen ergänzen",
     "stationFallbackHelp": "Nur aktuelles Wetter: Werte, die die Station nicht misst (z. B. Wetterzustand, Bewölkung, Wind), werden von anderen Stationen innerhalb der maximalen Entfernung übernommen. Ohne diese Option meldet die Station oft 'clear-day', weil Wetterzustand und Bewölkung fehlen. Welche Stationen verwendet werden, steht einmal nach dem Adapterstart im Log."
 }

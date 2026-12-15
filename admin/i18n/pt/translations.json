@@ -83,6 +83,8 @@
     "N": "N",
     "weatherTextLanguage": "Idioma dos textos meteorológicos",
     "weatherTextLanguageTooltip": "Idioma dos valores traduzidos (condição, direção do vento, dias da semana). 'System' usa o idioma do sistema ioBroker.",
+    "timeZone": "Fuso horário",
+    "timeZoneTooltip": "Fuso horário para os limites dos dias, rótulos de hora e horários de atualização da previsão diária. 'System' (vazio) usa o fuso horário do host ioBroker. Só é necessário se o host estiver num fuso horário diferente da sua localização (por exemplo, UTC no Docker).",
     "stationFallback": "Completar valores em falta com outras estações",
     "stationFallbackHelp": "Apenas tempo atual: os valores que a estação não mede (p. ex. condição meteorológica, nebulosidade, vento) são obtidos de outras estações dentro da distância máxima. Sem esta opção a estação indica frequentemente 'clear-day', porque faltam a condição e a nebulosidade. As estações utilizadas são registadas no log uma vez após o arranque do adaptador."
 }

@@ -83,6 +83,8 @@
     "N": "N",
     "weatherTextLanguage": "Language for weather texts",
     "weatherTextLanguageTooltip": "Language for translated state values (condition text, wind direction, weekday names). 'System' uses the ioBroker system language.",
+    "timeZone": "Time zone",
+    "timeZoneTooltip": "Time zone for day boundaries, time labels and the daily update times. 'System' (empty) uses the time zone of the ioBroker host. Only needs to be set if the host runs in a different time zone than your location (e.g. UTC in Docker).",
     "stationFallback": "Fill missing values from other stations",
     "stationFallbackHelp": "Current weather only: values the station does not measure (e.g. weather condition, cloud cover, wind) are taken from other stations within the maximum distance. Without this the station often reports 'clear-day' because condition and cloud cover are missing. The stations used are logged once after the adapter start."
 }

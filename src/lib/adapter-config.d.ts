@@ -31,6 +31,12 @@ declare global {
             language: ioBroker.Languages | '';
 
             /**
+             * IANA time zone (e.g. 'Europe/Berlin') used for day boundaries, time labels and the
+             * daily update schedule. Empty string = time zone of the host system.
+             */
+            timeZone: string;
+
+            /**
              * Polling interval in minutes.
              * Default is 1 minute.
              */

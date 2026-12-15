@@ -83,6 +83,8 @@
     "N": "N",
     "weatherTextLanguage": "Język tekstów pogodowych",
     "weatherTextLanguageTooltip": "Język przetłumaczonych wartości (warunki, kierunek wiatru, dni tygodnia). 'System' używa języka systemowego ioBroker.",
+    "timeZone": "Strefa czasowa",
+    "timeZoneTooltip": "Strefa czasowa dla granic dni, etykiet godzin i godzin aktualizacji prognozy dziennej. 'System' (puste) używa strefy czasowej hosta ioBroker. Wymagane tylko, jeśli host działa w innej strefie czasowej niż Twoja lokalizacja (np. UTC w Dockerze).",
     "stationFallback": "Uzupełniaj brakujące wartości z innych stacji",
     "stationFallbackHelp": "Tylko bieżąca pogoda: wartości, których stacja nie mierzy (np. warunki pogodowe, zachmurzenie, wiatr), są pobierane z innych stacji w maksymalnej odległości. Bez tej opcji stacja często zgłasza 'clear-day', ponieważ brakuje warunków i zachmurzenia. Użyte stacje są zapisywane w logu jednorazowo po uruchomieniu adaptera."
 }
