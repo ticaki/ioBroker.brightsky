@@ -92,6 +92,12 @@ The data is as follows Provided:
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (ticaki) Added: sun and moon data in `daily.XX`: civil, nautical and astronomical twilight, solar noon, day and night length, moonrise, moonset, lunar transit, moon visibility duration, moon phase, moon illumination and the name of the moon phase
+- (ticaki) Changed: all data points have clear names in 11 languages; difficult values (e.g. averages, medians, radar values, probabilities) are explained in the object description
+- (ticaki) Fixed: `current.fallback_source_ids.*` contain station IDs and no longer carry the unit and role of the measured value; substituted values like `temperature` or `wind_speed_10` are no longer created as data points without a name
+- (ticaki) Fixed: `daily.XX.day` and `daily.XX.night` showed the names of the daily values (e.g. "daily total")
+
 ### 1.3.0 (2026-12-15)
 - (ticaki) Fixed: if the daily forecast update fails (e.g. Bright Sky outage at midnight), it is retried after 15/30/60 minutes instead of waiting until 5:00 or 18:00 - previously the forecast could show the previous day until the evening
 - (ticaki) Fixed: on days around the daylight saving time switch, hours were assigned to the wrong day in `daily.XX` (e.g. the 00:00 or 23:00 hour belonged to the neighbouring day)

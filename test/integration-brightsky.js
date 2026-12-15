@@ -8,6 +8,28 @@ const currentFixture = require('./data/current_weather.json');
 const hourlyFixture = require('./data/hourly_weather.json');
 const dailyFixture = require('./data/daily_weather.json');
 
+// All translations of the moon phase names (the adapter writes them in the configured language)
+const MOON_PHASE_TEXTS = (() => {
+    const fs = require('fs');
+    const names = [
+        'New moon',
+        'Waxing crescent',
+        'First quarter',
+        'Waxing gibbous',
+        'Full moon',
+        'Waning gibbous',
+        'Last quarter',
+        'Waning crescent',
+    ];
+    const i18n = path.join(__dirname, '..', 'admin', 'i18n');
+    const texts = [];
+    for (const lang of fs.readdirSync(i18n)) {
+        const translations = JSON.parse(fs.readFileSync(path.join(i18n, lang, 'translations.json'), 'utf8'));
+        texts.push(...names.map(name => translations[name]));
+    }
+    return texts;
+})();
+
 // A local mock server answers every Bright Sky endpoint from the fixtures. The
 // adapter (spawned as a SEPARATE process by the harness) is pointed at it via
 // the hidden native config value `apiBaseUrl`, so the tests never reach the real API.
@@ -298,6 +320,46 @@ tests.integration(path.join(__dirname, '..'), {
                                 valueOf('brightsky.0.daily.00.solar_estimate'),
                                 'daily.00.solar_estimate must be 0 without panels',
                             ).to.equal(0);
+
+                            // Sun and moon data, calculated by the adapter for the configured position
+                            for (const key of [
+                                'civil_dawn',
+                                'civil_dusk',
+                                'nautical_dawn',
+                                'nautical_dusk',
+                                'solar_noon',
+                                'day_length',
+                                'night_length',
+                                'moon_visible_duration',
+                            ]) {
+                                expect(valueOf(`brightsky.0.daily.00.${key}`), `daily.00.${key}`).to.be.a('number');
+                            }
+                            expect(
+                                valueOf('brightsky.0.daily.00.day_length') + valueOf('brightsky.0.daily.00.night_length'),
+                                'day length + night length is about 24 h',
+                            ).to.be.closeTo(24 * 3600 * 1000, 15 * 60 * 1000);
+                            expect(valueOf('brightsky.0.daily.00.day_length_formatted')).to.match(/^\d\d:\d\d:\d\d$/);
+                            expect(valueOf('brightsky.0.daily.00.moon_phase'), 'moon_phase').to.be.within(0, 99);
+                            expect(valueOf('brightsky.0.daily.00.moon_illumination'), 'moon_illumination').to.be.within(0, 100);
+                            expect(MOON_PHASE_TEXTS, 'moon_phase_text is a (translated) moon phase name').to.include(
+                                valueOf('brightsky.0.daily.00.moon_phase_text'),
+                            );
+
+                            // Object names and descriptions are translated into all languages
+                            const civilDawn = await harness.objects.getObjectAsync('brightsky.0.daily.00.civil_dawn');
+                            expect(civilDawn.common.name.en).to.equal('Civil dawn');
+                            expect(civilDawn.common.name.de).to.equal('Bürgerliche Morgendämmerung');
+                            expect(civilDawn.common.desc.en).to.match(/^Sun 6° below the horizon/);
+                            const currentTemp = await harness.objects.getObjectAsync('brightsky.0.current.temperature');
+                            expect(currentTemp.common.name.de).to.equal('Temperatur');
+
+                            // fallback_source_ids hold station IDs, not measured values
+                            const fallbackKey = Object.keys(currentFixture.weather.fallback_source_ids)[0];
+                            const fallbackId = `brightsky.0.current.fallback_source_ids.${fallbackKey}`;
+                            expect(valueOf(fallbackId)).to.equal(currentFixture.weather.fallback_source_ids[fallbackKey]);
+                            const fallbackObj = await harness.objects.getObjectAsync(fallbackId);
+                            expect(fallbackObj.common.role).to.equal('value');
+                            expect(fallbackObj.common.unit).to.equal(undefined);
 
                             // conditionUI: translated condition text, now also for current + hourly.
                             // No system language is loaded in the harness, so getTranslation()

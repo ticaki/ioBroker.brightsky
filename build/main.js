@@ -26,6 +26,7 @@ var import_library = require("./lib/library");
 var import_definition = require("./lib/definition");
 var suncalc = __toESM(require("suncalc"));
 var import_zonedTime = require("./lib/zonedTime");
+var import_astronomy = require("./lib/astronomy");
 const RETRYABLE_HTTP_STATUS = /* @__PURE__ */ new Set([408, 425, 429, 500, 502, 503, 504]);
 const RETRYABLE_NETWORK_CODES = /* @__PURE__ */ new Set([
   "ECONNRESET",
@@ -150,7 +151,7 @@ class Brightsky extends utils.Adapter {
         await this.library.writedp(`radar.data`, null, {
           _id: "",
           type: "channel",
-          common: { name: "Radar Data" },
+          common: { name: "Radar data (5-minute intervals)" },
           native: {}
         });
       }
@@ -426,6 +427,15 @@ class Brightsky extends utils.Adapter {
               dailyData.sunset = times.sunset.getTime();
               dailyData.sunrise = times.sunrise.getTime();
             }
+            const astronomy = (0, import_astronomy.calculateAstronomyData)(
+              targetDate,
+              parseFloat(this.config.position.split(",")[0]),
+              parseFloat(this.config.position.split(",")[1]),
+              (0, import_astronomy.getUtcOffsetMinutes)(this.zonedTime.timeZone, targetDate)
+            );
+            Object.assign(dailyData, astronomy, {
+              moon_phase_text: this.library.getTranslation(astronomy.moon_phase_text)
+            });
             const date = new Date(dailyData.timestamp);
             const systemLanguage = this.library.getLocalLanguage();
             dailyData.dayName_short = this.zonedTime.format(date, systemLanguage, { weekday: "short" });

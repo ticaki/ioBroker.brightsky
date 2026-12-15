@@ -40,6 +40,7 @@ __export(library_exports, {
 });
 module.exports = __toCommonJS(library_exports);
 var import_node_fs = __toESM(require("node:fs"));
+var import_node_path = __toESM(require("node:path"));
 var import_definition = require("./definition");
 var _adapter, _prefix;
 class BaseClass {
@@ -89,6 +90,7 @@ class CustomLog {
 _adapter = new WeakMap();
 _prefix = new WeakMap();
 class Library extends BaseClass {
+  static translationFiles = /* @__PURE__ */ new Map();
   stateDataBase = {};
   forbiddenDirs = [];
   translation = {};
@@ -324,9 +326,7 @@ class Library extends BaseClass {
         throw new Error("writedp try to create a state without object informations.");
       }
       obj._id = `${this.adapter.name}.${this.adapter.instance}.${dp}`;
-      if (typeof obj.common.name == "string") {
-        obj.common.name = await this.getTranslationObj(obj.common.name);
-      }
+      await this.translateObjectTexts(obj);
       if (!del) {
         if (obj.common.states) {
           const temp = await this.adapter.getObjectAsync(dp);
@@ -340,9 +340,7 @@ class Library extends BaseClass {
       const stateType = obj && obj.common && obj.common.type;
       node = this.setdb(dp, obj.type, void 0, stateType, true, Date.now(), obj);
     } else if (node.init && obj) {
-      if (typeof obj.common.name == "string") {
-        obj.common.name = await this.getTranslationObj(obj.common.name);
-      }
+      await this.translateObjectTexts(obj);
       if (!del) {
         if (obj.common.states) {
           const temp = await this.adapter.getObjectAsync(dp);
@@ -372,6 +370,21 @@ class Library extends BaseClass {
           ts: Date.now(),
           ack
         });
+      }
+    }
+  }
+  /**
+   * Translates common.name and common.desc (English texts as translation keys) of an object definition.
+   * Names and descriptions are always defined by the adapter and overwrite existing ones.
+   *
+   * @param obj object definition, will be changed
+   */
+  async translateObjectTexts(obj) {
+    const common = obj.common;
+    for (const field of ["name", "desc"]) {
+      const key = common[field];
+      if (typeof key === "string") {
+        common[field] = await this.getTranslationObj(key);
       }
     }
   }
@@ -644,17 +657,40 @@ class Library extends BaseClass {
   existTranslation(key) {
     return this.translation[key] !== void 0;
   }
+  /**
+   * Reads admin/i18n/<language>/translations.json (cached). Works from src/lib (tests) and build/lib.
+   *
+   * @param language ioBroker language
+   * @returns translations or null if the file does not exist
+   */
+  readTranslationFile(language) {
+    var _a;
+    if (!Library.translationFiles.has(language)) {
+      let data = null;
+      try {
+        data = JSON.parse(
+          import_node_fs.default.readFileSync(
+            import_node_path.default.join(__dirname, "..", "..", "admin", "i18n", language, "translations.json"),
+            "utf8"
+          )
+        );
+      } catch {
+        data = null;
+      }
+      Library.translationFiles.set(language, data);
+    }
+    return (_a = Library.translationFiles.get(language)) != null ? _a : null;
+  }
   async getTranslationObj(key) {
     const language = ["en", "de", "ru", "pt", "nl", "fr", "it", "es", "pl", "uk", "zh-cn"];
     const result = {};
     for (const l of language) {
-      try {
-        const i = await Promise.resolve().then(() => __toESM(require(`../../../admin/i18n/${l}/translations.json`)));
-        if (i[key] !== void 0) {
-          result[l] = i[key];
-        }
-      } catch {
+      const i = this.readTranslationFile(l);
+      if (!i) {
         return key;
+      }
+      if (i[key] !== void 0) {
+        result[l] = i[key];
       }
     }
     if (result.en == void 0) {
@@ -664,10 +700,11 @@ class Library extends BaseClass {
   }
   async checkLanguage() {
     const lang = this.getLocalLanguage();
-    try {
-      this.log.debug(`Load language ${lang}`);
-      this.translation = await Promise.resolve().then(() => __toESM(require(`../../admin/i18n/${lang}/translations.json`)));
-    } catch {
+    this.log.debug(`Load language ${lang}`);
+    const translation = this.readTranslationFile(lang);
+    if (translation) {
+      this.translation = translation;
+    } else {
       this.log.warn(`Language ${lang} not exist!`);
     }
   }

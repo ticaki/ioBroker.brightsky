@@ -18,11 +18,297 @@ var __copyProps = (to, from, except, desc) => {
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 var definition_exports = {};
 __export(definition_exports, {
+  CURRENT_MEASURED_KEYS: () => CURRENT_MEASURED_KEYS,
   Defaults: () => Defaults,
   defaultChannel: () => defaultChannel,
   genericStateObjects: () => genericStateObjects
 });
 module.exports = __toCommonJS(definition_exports);
+function numberState(name, role = "value", unit, desc) {
+  return {
+    _id: "",
+    type: "state",
+    common: {
+      name,
+      type: "number",
+      role,
+      read: true,
+      write: false,
+      ...unit ? { unit } : {},
+      ...desc ? { desc } : {}
+    },
+    native: {}
+  };
+}
+function dateState(name, role = "date", desc) {
+  return numberState(name, role, void 0, desc);
+}
+function textState(name, role = "text", desc) {
+  return {
+    _id: "",
+    type: "state",
+    common: {
+      name,
+      type: "string",
+      role,
+      read: true,
+      write: false,
+      ...desc ? { desc } : {}
+    },
+    native: {}
+  };
+}
+function folder(name) {
+  return {
+    _id: "",
+    type: "folder",
+    common: {
+      name
+    },
+    native: {}
+  };
+}
+const DESC = {
+  dayTimestamp: "Time of the middle hour of the day.",
+  dayNightTimestamp: "Time of the first hour of the period.",
+  sourceId: "ID of the data source, see the sources folder.",
+  precipitationHour: "Precipitation in the hour before the given time.",
+  sunshineHour: "Minutes of sunshine in the hour before the given time.",
+  solarHour: "Global radiation in the hour before the given time.",
+  windSpeedHour: "Mean wind speed in the hour before the given time, measured at 10 m height.",
+  windGustHour: "Strongest gust in the hour before the given time.",
+  windBearingText: "Wind direction as compass point (16-point compass rose).",
+  condition: "Weather condition from Bright Sky: dry, fog, rain, sleet, snow, hail or thunderstorm. Empty if unknown.",
+  conditionUI: "Weather condition translated into the language selected in the adapter settings.",
+  icon: "Icon name delivered by Bright Sky, e.g. clear-day, partly-cloudy-night, rain.",
+  iconSpecial: "Name of a Material Design Icon (mdi) chosen by the adapter from condition, wind and cloud cover.",
+  iconUrl: "Path to the matching icon file of the adapter.",
+  precipitationProbability: "Probability of more than 0.1 mm of precipitation in the hour before the given time.",
+  precipitationProbability6h: "Probability of more than 0.2 mm of precipitation in the 6 hours before the given time.",
+  solarEstimate: "Estimated electrical energy of the solar panels configured in the adapter, calculated from the global radiation.",
+  apparentTemperature: "Felt temperature calculated by the adapter: wind chill below 10 \xB0C, heat index above 26.7 \xB0C, otherwise the air temperature.",
+  average: "Average of the hourly values in this period. Empty if there are too few hourly values.",
+  median: "Median of the hourly values in this period: half of the values are lower, half are higher.",
+  precipitationTotal: "Sum of the hourly precipitation in this period.",
+  sunshineTotal: "Sum of the sunshine minutes in this period.",
+  solarTotal: "Sum of the hourly global radiation in this period.",
+  dayName: "Weekday in the language selected in the adapter settings.",
+  civilTwilight: "Sun 6\xB0 below the horizon. Empty if it does not occur on this day.",
+  nauticalTwilight: "Sun 12\xB0 below the horizon. Empty if it does not occur on this day.",
+  astronomicalTwilight: "Sun 18\xB0 below the horizon. Empty if it does not occur on this day (e.g. in summer).",
+  solarNoon: "Time at which the sun reaches its highest point.",
+  dayLength: "Time from sunrise to sunset; 24 hours on a polar day, 0 in the polar night.",
+  nightLength: "Time from sunset to the next sunrise; 0 on a polar day, 24 hours in the polar night.",
+  moonriseSet: "Empty if it does not occur on this day.",
+  lunarTransit: "Time at which the moon crosses the meridian and reaches its highest point.",
+  moonVisibleDuration: "Time the moon is above the horizon on this day.",
+  moonPhase: "Lunation at noon: 0 = new moon, 25 = first quarter, 50 = full moon, 75 = last quarter.",
+  moonIllumination: "Illuminated part of the moon at noon.",
+  moonPhaseText: "Name of the moon phase in the language selected in the adapter settings. New moon, first quarter, full moon and last quarter are only shown on the day on which they occur.",
+  fallbackSource: "The station does not measure this value. It was taken from the station with this ID (see sources).",
+  observationType: "Type of data: historical, current, synop or forecast.",
+  stationDistance: "Distance between the configured position and the station.",
+  stationHeight: "Height of the station above sea level.",
+  current10: "Value of the last 10 minutes.",
+  current30: "Value of the last 30 minutes.",
+  current60: "Value of the last 60 minutes.",
+  windForce: "Wind force on the Beaufort scale (0\u201312), calculated from the wind speed of the last 10 minutes.",
+  radarAverage: "Average precipitation of all radar cells in the configured radar area for this 5-minute interval.",
+  radarMin: "Lowest precipitation of a single radar cell in the radar area for this 5-minute interval.",
+  radarMax: "Highest precipitation of a single radar cell in the radar area for this 5-minute interval.",
+  radarMedian: "Median precipitation of the radar cells in the radar area for this 5-minute interval.",
+  radarForecastTime: "Time at which the radar data was fetched.",
+  maxPrecipitation: "Highest precipitation that a single radar cell in the radar area reaches in one 5-minute interval during this period.",
+  maxCumulativePrecipitation: "Precipitation summed up per radar cell over this period; the value of the wettest cell in the radar area."
+};
+const fallbackSource = numberState("Station ID of the substitute value", "value", void 0, DESC.fallbackSource);
+const BrightskyCurrentlyFallback = {
+  cloud_cover: numberState("Cloud cover", "value.clouds", "%"),
+  condition: textState("Weather condition", "text", DESC.condition),
+  solar_10: numberState("Solar radiation (last 10 min)", "value.power", "kWh/m\xB2", DESC.current10),
+  solar_30: numberState("Solar radiation (last 30 min)", "value.power", "kWh/m\xB2", DESC.current30),
+  solar_60: numberState("Solar radiation (last 60 min)", "value.power", "kWh/m\xB2", DESC.current60),
+  precipitation_10: numberState("Precipitation (last 10 min)", "value", "mm"),
+  precipitation_30: numberState("Precipitation (last 30 min)", "value", "mm"),
+  precipitation_60: numberState("Precipitation (last 60 min)", "value.precipitation.hour", "mm"),
+  relative_humidity: numberState("Relative humidity", "value.humidity", "%"),
+  visibility: numberState("Visibility", "value.distance", "m"),
+  wind_gust_direction_10: numberState("Wind gust direction (last 10 min)", "value", "\xB0", DESC.current10),
+  wind_gust_direction_30: numberState("Wind gust direction (last 30 min)", "value", "\xB0", DESC.current30),
+  wind_gust_direction_60: numberState(
+    "Wind gust direction (last 60 min)",
+    "value.direction.max.wind",
+    "\xB0",
+    DESC.current60
+  ),
+  wind_gust_speed_10: numberState("Strongest wind gust (last 10 min)", "value", "km/h"),
+  wind_gust_speed_30: numberState("Strongest wind gust (last 30 min)", "value", "km/h"),
+  wind_gust_speed_60: numberState("Strongest wind gust (last 60 min)", "value.speed.wind.gust", "km/h"),
+  sunshine_30: numberState("Sunshine (last 30 min)", "value", void 0, DESC.current30),
+  sunshine_60: numberState("Sunshine (last 60 min)", "value", void 0, DESC.current60)
+};
+const CURRENT_MEASURED_KEYS = [
+  ...Object.keys(BrightskyCurrentlyFallback),
+  "dew_point",
+  "pressure_msl",
+  "temperature",
+  "wind_direction_10",
+  "wind_direction_30",
+  "wind_direction_60",
+  "wind_speed_10",
+  "wind_speed_30",
+  "wind_speed_60",
+  "icon"
+];
+const BrightskyCurrentlyFallbackSources = Object.fromEntries(
+  CURRENT_MEASURED_KEYS.map((key) => [key, fallbackSource])
+);
+const hourly = {
+  timestamp: textState("Time", "date"),
+  source_id: numberState("Source ID", "value", void 0, DESC.sourceId),
+  precipitation: numberState("Precipitation", "value.precipitation.hour", "mm/h", DESC.precipitationHour),
+  pressure_msl: numberState("Air pressure (sea level)", "value.pressure", "hPa"),
+  sunshine: numberState("Sunshine duration", "value", "min", DESC.sunshineHour),
+  temperature: numberState("Temperature", "value.temperature", "\xB0C"),
+  wind_direction: numberState("Wind direction", "value.direction.wind", "\xB0"),
+  wind_bearing_text: textState("Wind direction (compass point)", "weather.direction.wind", DESC.windBearingText),
+  wind_speed: numberState("Wind speed", "value.speed.wind", "km/h", DESC.windSpeedHour),
+  cloud_cover: numberState("Cloud cover", "value.clouds", "%"),
+  dew_point: numberState("Dew point", "value.temperature.dewpoint", "\xB0C"),
+  relative_humidity: numberState("Relative humidity", "value.humidity", "%"),
+  visibility: numberState("Visibility", "value.distance", "m"),
+  wind_gust_direction: numberState("Wind gust direction", "value", "\xB0"),
+  wind_gust_speed: numberState("Strongest wind gust", "value.speed.wind.gust", "km/h", DESC.windGustHour),
+  condition: textState("Weather condition", "text", DESC.condition),
+  conditionUI: textState("Weather condition (translated)", "weather.state", DESC.conditionUI),
+  precipitation_probability: numberState("Precipitation probability", "value", "%", DESC.precipitationProbability),
+  precipitation_probability_6h: numberState(
+    "Precipitation probability (6 hours)",
+    "value",
+    "%",
+    DESC.precipitationProbability6h
+  ),
+  solar: numberState("Solar radiation", "value.power", "kWh/m\xB2", DESC.solarHour),
+  solar_estimate: numberState("Solar yield estimate", "value.power", "kWh", DESC.solarEstimate),
+  apparent_temperature: numberState(
+    "Apparent temperature",
+    "value.temperature.feelslike",
+    "\xB0C",
+    DESC.apparentTemperature
+  ),
+  icon: textState("Weather icon (Bright Sky)", "text", DESC.icon),
+  icon_special: textState("Weather icon (mdi)", "weather.icon.name", DESC.iconSpecial),
+  iconUrl: textState("Weather icon URL", "weather.icon", DESC.iconUrl)
+};
+const aggregated = {
+  ...hourly,
+  timestamp: textState("Time", "date", DESC.dayTimestamp),
+  pressure_msl: numberState("Air pressure (sea level, average)", "value.pressure", "hPa", DESC.average),
+  temperature: numberState("Temperature (average)", "value.temperature", "\xB0C", DESC.average),
+  wind_direction: numberState("Wind direction (average)", "value.direction.wind", "\xB0", DESC.average),
+  wind_speed: numberState("Wind speed (average)", "value.speed.wind", "km/h", DESC.average),
+  cloud_cover: numberState("Cloud cover (average)", "value.clouds", "%", DESC.average),
+  dew_point: numberState("Dew point (average)", "value.temperature.dewpoint", "\xB0C", DESC.average),
+  relative_humidity: numberState("Relative humidity (average)", "value.humidity", "%", DESC.average),
+  visibility: numberState("Visibility (average)", "value.distance", "m", DESC.average),
+  wind_gust_direction: numberState("Wind gust direction (average)", "value", "\xB0", DESC.average),
+  wind_gust_speed: numberState("Wind gust (average)", "value.speed.wind.gust", "km/h", DESC.average),
+  condition: textState("Weather condition (most frequent)", "text", DESC.condition),
+  icon: textState("Weather icon (Bright Sky)", "weather.icon.name", DESC.icon),
+  precipitation_probability: numberState("Precipitation probability (average)", "value", "%", DESC.average),
+  precipitation_probability_6h: numberState(
+    "Precipitation probability (6 hours, average)",
+    "value",
+    "%",
+    DESC.average
+  ),
+  apparent_temperature: numberState(
+    "Apparent temperature (average)",
+    "value.temperature.feelslike",
+    "\xB0C",
+    DESC.average
+  ),
+  precipitation: numberState("Precipitation (total)", "value.precipitation", "mm", DESC.precipitationTotal),
+  sunshine: numberState("Sunshine duration (total)", "value", "min", DESC.sunshineTotal),
+  solar: numberState("Solar radiation (total)", "value.power", "kWh/m\xB2", DESC.solarTotal),
+  solar_estimate: numberState("Solar yield estimate (total)", "value.power", "kWh", DESC.solarEstimate),
+  solar_max: numberState("Solar radiation (strongest hour)", "value.power.max", "kWh/m\xB2"),
+  solar_median: numberState("Solar radiation (median)", "value.power.median", "kWh/m\xB2", DESC.median),
+  wind_direction_median: numberState("Wind direction (median)", "value.direction.median.wind", "\xB0", DESC.median),
+  wind_speed_median: numberState("Wind speed (median)", "value.speed.median.wind", "km/h", DESC.median),
+  cloud_cover_median: numberState("Cloud cover (median)", "value.clouds.median", "%", DESC.median),
+  relative_humidity_median: numberState("Relative humidity (median)", "value.humidity.median", "%", DESC.median),
+  visibility_median: numberState("Visibility (median)", "value.distance.median", "m", DESC.median),
+  dew_point_median: numberState("Dew point (median)", "value.temperature.dewpoint.median", "\xB0C", DESC.median),
+  temperature_median: numberState("Temperature (median)", "value.temperature.median", "\xB0C", DESC.median),
+  wind_gust_direction_median: numberState("Wind gust direction (median)", "value", "\xB0", DESC.median),
+  wind_gust_speed_median: numberState("Wind gust (median)", "value", "km/h", DESC.median),
+  precipitation_probability_median: numberState("Precipitation probability (median)", "value", "%", DESC.median),
+  precipitation_probability_6h_median: numberState(
+    "Precipitation probability (6 hours, median)",
+    "value",
+    "%",
+    DESC.median
+  ),
+  pressure_msl_median: numberState("Air pressure (sea level, median)", "value.pressure.median", "hPa", DESC.median),
+  precipitation_min: numberState("Precipitation (driest hour)", "value", "mm/h"),
+  precipitation_max: numberState("Precipitation (wettest hour)", "value", "mm/h"),
+  wind_speed_min: numberState("Wind speed (min)", "value.speed.min.wind", "km/h"),
+  wind_speed_max: numberState("Wind speed (max)", "value", "km/h"),
+  temperature_min: numberState("Temperature (min)", "value.temperature.min", "\xB0C"),
+  temperature_max: numberState("Temperature (max)", "value.temperature.max", "\xB0C"),
+  apparent_temperature_min: numberState("Apparent temperature (min)", "value.temperature.feelslike.min", "\xB0C"),
+  apparent_temperature_max: numberState("Apparent temperature (max)", "value.temperature.feelslike.max", "\xB0C"),
+  apparent_temperature_median: numberState(
+    "Apparent temperature (median)",
+    "value.temperature.feelslike.median",
+    "\xB0C",
+    DESC.median
+  )
+};
+const astronomy = {
+  civil_dawn: dateState("Civil dawn", "date", DESC.civilTwilight),
+  civil_dusk: dateState("Civil dusk", "date", DESC.civilTwilight),
+  nautical_dawn: dateState("Nautical dawn", "date", DESC.nauticalTwilight),
+  nautical_dusk: dateState("Nautical dusk", "date", DESC.nauticalTwilight),
+  astronomical_dawn: dateState("Astronomical dawn", "date", DESC.astronomicalTwilight),
+  astronomical_dusk: dateState("Astronomical dusk", "date", DESC.astronomicalTwilight),
+  solar_noon: dateState("Solar noon", "date", DESC.solarNoon),
+  day_length: numberState("Day length", "value", "ms", DESC.dayLength),
+  day_length_formatted: textState("Day length (hh:mm:ss)", "text", DESC.dayLength),
+  night_length: numberState("Night length", "value", "ms", DESC.nightLength),
+  night_length_formatted: textState("Night length (hh:mm:ss)", "text", DESC.nightLength),
+  moonrise: dateState("Moonrise", "date", DESC.moonriseSet),
+  moonset: dateState("Moonset", "date", DESC.moonriseSet),
+  lunar_transit: dateState("Lunar transit", "date", DESC.lunarTransit),
+  moon_visible_duration: numberState("Moon visibility duration", "value", "ms", DESC.moonVisibleDuration),
+  moon_visible_duration_formatted: textState("Moon visibility duration (hh:mm:ss)", "text", DESC.moonVisibleDuration),
+  moon_phase: numberState("Moon phase", "value", "%", DESC.moonPhase),
+  moon_illumination: numberState("Moon illumination", "value", "%", DESC.moonIllumination),
+  moon_phase_text: textState("Moon phase (name)", "text", DESC.moonPhaseText)
+};
+const daily = {
+  _channel: folder("Daily forecast"),
+  _array: folder("Day"),
+  ...aggregated,
+  ...astronomy,
+  precipitation: numberState("Precipitation (daily total)", "value.precipitation", "mm", DESC.precipitationTotal),
+  sunshine: numberState("Sunshine duration (daily total)", "value", "min", DESC.sunshineTotal),
+  solar: numberState("Solar radiation (daily total)", "value.power", "kWh/m\xB2", DESC.solarTotal),
+  solar_estimate: numberState("Solar yield estimate (daily total)", "value.power", "kWh", DESC.solarEstimate),
+  sunrise: dateState("Sunrise", "date.sunrise"),
+  sunset: dateState("Sunset", "date.sunset"),
+  wind_gust_speed_max: numberState("Strongest wind gust", "value.speed.max.wind", "km/h"),
+  pressure_msl_min: numberState("Air pressure (sea level, min)", "value.pressure.min", "hPa"),
+  pressure_msl_max: numberState("Air pressure (sea level, max)", "value.pressure.max", "hPa"),
+  dayName_short: textState("Weekday (short)", "text", DESC.dayName),
+  dayName_long: textState("Weekday", "text", DESC.dayName)
+};
+const dayNight = (name) => ({
+  _channel: folder(name),
+  ...aggregated,
+  timestamp: textState("Time", "date", DESC.dayNightTimestamp)
+});
 const defaultChannel = {
   _id: "",
   type: "channel",
@@ -30,1164 +316,6 @@ const defaultChannel = {
     name: "Hey no description... "
   },
   native: {}
-};
-const BrightskyCurrentlyFallback = {
-  cloud_cover: {
-    _id: "cloud_cover",
-    type: "state",
-    common: {
-      name: "Cloud Cover",
-      type: "number",
-      role: "value.clouds",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  condition: {
-    _id: "condition",
-    type: "state",
-    common: {
-      name: "Condition",
-      type: "string",
-      role: "text",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  solar_10: {
-    _id: "solar_10",
-    type: "state",
-    common: {
-      name: "Solar Radiation 10 min",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_30: {
-    _id: "solar_30",
-    type: "state",
-    common: {
-      name: "Solar Radiation 30 min",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_60: {
-    _id: "solar_60",
-    type: "state",
-    common: {
-      name: "Solar Radiation 60 min",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  precipitation_10: {
-    _id: "precipitation_10",
-    type: "state",
-    common: {
-      name: "Precipitation 10 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "mm"
-    },
-    native: {}
-  },
-  precipitation_30: {
-    _id: "precipitation_30",
-    type: "state",
-    common: {
-      name: "Precipitation 30 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "mm"
-    },
-    native: {}
-  },
-  precipitation_60: {
-    _id: "",
-    type: "state",
-    common: {
-      name: "Precipitation 60 min",
-      type: "number",
-      role: "value.precipitation.hour",
-      read: true,
-      write: false,
-      unit: "mm"
-    },
-    native: {}
-  },
-  relative_humidity: {
-    _id: "relative_humidity",
-    type: "state",
-    common: {
-      name: "Relative Humidity",
-      type: "number",
-      role: "value.humidity",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  visibility: {
-    _id: "visibility",
-    type: "state",
-    common: {
-      name: "Visibility",
-      type: "number",
-      role: "value.distance",
-      read: true,
-      write: false,
-      unit: "m"
-    },
-    native: {}
-  },
-  wind_gust_direction_10: {
-    _id: "wind_gust_direction_10",
-    type: "state",
-    common: {
-      name: "Wind Gust Direction 10 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_gust_direction_30: {
-    _id: "wind_gust_direction_30",
-    type: "state",
-    common: {
-      name: "Wind Gust Direction 30 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_gust_direction_60: {
-    _id: "wind_gust_direction_60",
-    type: "state",
-    common: {
-      name: "Wind Gust Direction 60 min",
-      type: "number",
-      role: "value.direction.max.wind",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_gust_speed_10: {
-    _id: "wind_gust_speed_10",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed 10 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  wind_gust_speed_30: {
-    _id: "wind_gust_speed_30",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed 30 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  wind_gust_speed_60: {
-    _id: "wind_gust_speed_60",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed 60 min",
-      type: "number",
-      role: "value.speed.wind.gust",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  sunshine_30: {
-    _id: "sunshine_30",
-    type: "state",
-    common: {
-      name: "Sunshine 30 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  sunshine_60: {
-    _id: "sunshine_60",
-    type: "state",
-    common: {
-      name: "Sunshine 60 min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false
-    },
-    native: {}
-  }
-};
-const hourly = {
-  timestamp: {
-    _id: "timestamp",
-    type: "state",
-    common: {
-      name: "Timestamp",
-      type: "string",
-      role: "date",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  source_id: {
-    _id: "source_id",
-    type: "state",
-    common: {
-      name: "Source ID",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  precipitation: {
-    _id: "precipitation",
-    type: "state",
-    common: {
-      name: "Precipitation",
-      type: "number",
-      role: "value.precipitation.hour",
-      read: true,
-      write: false,
-      unit: "mm/h"
-    },
-    native: {}
-  },
-  pressure_msl: {
-    _id: "pressure_msl",
-    type: "state",
-    common: {
-      name: "Pressure MSL",
-      type: "number",
-      role: "value.pressure",
-      read: true,
-      write: false,
-      unit: "hPa"
-    },
-    native: {}
-  },
-  sunshine: {
-    _id: "sunshine",
-    type: "state",
-    common: {
-      name: "Sunshine",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "min"
-    },
-    native: {}
-  },
-  temperature: {
-    _id: "temperature",
-    type: "state",
-    common: {
-      name: "Temperature",
-      type: "number",
-      role: "value.temperature",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  wind_direction: {
-    _id: "wind_direction",
-    type: "state",
-    common: {
-      name: "Wind Direction",
-      type: "number",
-      role: "value.direction.wind",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_bearing_text: {
-    _id: "",
-    type: "state",
-    common: {
-      name: "Wind Bearing Text",
-      type: "string",
-      role: "weather.direction.wind",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  wind_speed: {
-    _id: "wind_speed",
-    type: "state",
-    common: {
-      name: "Wind Speed",
-      type: "number",
-      role: "value.speed.wind",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  cloud_cover: {
-    _id: "cloud_cover",
-    type: "state",
-    common: {
-      name: "Cloud Cover",
-      type: "number",
-      role: "value.clouds",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  dew_point: {
-    _id: "dew_point",
-    type: "state",
-    common: {
-      name: "Dew Point",
-      type: "number",
-      role: "value.temperature.dewpoint",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  relative_humidity: {
-    _id: "relative_humidity",
-    type: "state",
-    common: {
-      name: "Relative Humidity",
-      type: "number",
-      role: "value.humidity",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  visibility: {
-    _id: "visibility",
-    type: "state",
-    common: {
-      name: "Visibility",
-      type: "number",
-      role: "value.distance",
-      read: true,
-      write: false,
-      unit: "m"
-    },
-    native: {}
-  },
-  wind_gust_direction: {
-    _id: "wind_gust_direction",
-    type: "state",
-    common: {
-      name: "Wind Gust Direction",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_gust_speed: {
-    _id: "wind_gust_speed",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed",
-      type: "number",
-      role: "value.speed.wind.gust",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  condition: {
-    _id: "condition",
-    type: "state",
-    common: {
-      name: "Condition",
-      type: "string",
-      role: "text",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  conditionUI: {
-    _id: "condition",
-    type: "state",
-    common: {
-      name: "Condition translated",
-      type: "string",
-      role: "weather.state",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  precipitation_probability: {
-    _id: "precipitation_probability",
-    type: "state",
-    common: {
-      name: "Precipitation Probability",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  precipitation_probability_6h: {
-    _id: "precipitation_probability_6h",
-    type: "state",
-    common: {
-      name: "Precipitation Probability 6h",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  solar: {
-    _id: "solar",
-    type: "state",
-    common: {
-      name: "Solar Radiation",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_estimate: {
-    _id: "solar_estimate",
-    type: "state",
-    common: {
-      name: "Solar Estimate (hourly total)",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh"
-    },
-    native: {}
-  },
-  apparent_temperature: {
-    _id: "apparent_temperature",
-    type: "state",
-    common: {
-      name: "Apparent Temperature",
-      type: "number",
-      role: "value.temperature.feelslike",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  icon: {
-    _id: "icon",
-    type: "state",
-    common: {
-      name: "Weather Icon",
-      type: "string",
-      role: "text",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  icon_special: {
-    _id: "icon_special",
-    type: "state",
-    common: {
-      name: "Weather Icon(mdi)",
-      type: "string",
-      role: "weather.icon.name",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  iconUrl: {
-    _id: "iconUrl",
-    type: "state",
-    common: {
-      name: "Icon URL",
-      type: "string",
-      role: "weather.icon",
-      read: true,
-      write: false
-    },
-    native: {}
-  }
-};
-const daily = {
-  _channel: {
-    _id: "",
-    type: "folder",
-    common: {
-      name: "Daily"
-    },
-    native: {}
-  },
-  _array: {
-    _id: "",
-    type: "folder",
-    common: {
-      name: "Daily"
-    },
-    native: {}
-  },
-  ...hourly,
-  sunshine: {
-    _id: "sunshine",
-    type: "state",
-    common: {
-      name: "Sunshine (daily total)",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "min"
-    },
-    native: {}
-  },
-  precipitation: {
-    _id: "precipitation",
-    type: "state",
-    common: {
-      name: "Precipitation (daily total)",
-      type: "number",
-      role: "value.precipitation",
-      read: true,
-      write: false,
-      unit: "mm"
-    },
-    native: {}
-  },
-  sunrise: {
-    _id: "sunrise",
-    type: "state",
-    common: {
-      name: "Sunrise",
-      type: "number",
-      role: "date.sunrise",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  sunset: {
-    _id: "sunset",
-    type: "state",
-    common: {
-      name: "Sunset",
-      type: "number",
-      role: "date.sunset",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  solar: {
-    _id: "solar",
-    type: "state",
-    common: {
-      name: "Solar Radiation (daily total)",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_max: {
-    _id: "solar_max",
-    type: "state",
-    common: {
-      name: "Solar Max (per hour)",
-      type: "number",
-      role: "value.power.max",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_median: {
-    _id: "solar_median",
-    type: "state",
-    common: {
-      name: "Solar Median",
-      type: "number",
-      role: "value.power.median",
-      read: true,
-      write: false,
-      unit: "kWh/m\xB2"
-    },
-    native: {}
-  },
-  solar_estimate: {
-    _id: "solar_estimate",
-    type: "state",
-    common: {
-      name: "Solar Estimate (daily total)",
-      type: "number",
-      role: "value.power",
-      read: true,
-      write: false,
-      unit: "kWh"
-    },
-    native: {}
-  },
-  wind_direction_median: {
-    _id: "wind_direction_median",
-    type: "state",
-    common: {
-      name: "Wind Direction Median",
-      type: "number",
-      role: "value.direction.median.wind",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_speed_median: {
-    _id: "wind_speed_median",
-    type: "state",
-    common: {
-      name: "Wind Speed Median",
-      type: "number",
-      role: "value.speed.median.wind",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  cloud_cover_median: {
-    _id: "cloud_cover_median",
-    type: "state",
-    common: {
-      name: "Cloud Cover Median",
-      type: "number",
-      role: "value.clouds.median",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  relative_humidity_median: {
-    _id: "relative_humidity_median",
-    type: "state",
-    common: {
-      name: "Relative Humidity Median",
-      type: "number",
-      role: "value.humidity.median",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  visibility_median: {
-    _id: "visibility_median",
-    type: "state",
-    common: {
-      name: "Visibility Median",
-      type: "number",
-      role: "value.distance.median",
-      read: true,
-      write: false,
-      unit: "m"
-    },
-    native: {}
-  },
-  dew_point_median: {
-    _id: "dew_point_median",
-    type: "state",
-    common: {
-      name: "Dew Point Median",
-      type: "number",
-      role: "value.temperature.dewpoint.median",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  temperature_median: {
-    _id: "temperature_median",
-    type: "state",
-    common: {
-      name: "Temperature Median",
-      type: "number",
-      role: "value.temperature.median",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  wind_gust_speed_max: {
-    _id: "wind_gust_speed_max",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed Max",
-      type: "number",
-      role: "value.speed.max.wind",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  wind_gust_direction_median: {
-    _id: "wind_gust_direction_median",
-    type: "state",
-    common: {
-      name: "Wind Gust Direction Median",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "\xB0"
-    },
-    native: {}
-  },
-  wind_gust_speed_median: {
-    _id: "wind_gust_speed_median",
-    type: "state",
-    common: {
-      name: "Wind Gust Speed Median",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  precipitation_probability_median: {
-    _id: "precipitation_probability_median",
-    type: "state",
-    common: {
-      name: "Precipitation Probability Median",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  precipitation_probability_6h_median: {
-    _id: "precipitation_probability_6h_median",
-    type: "state",
-    common: {
-      name: "Precipitation Probability 6h Median",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "%"
-    },
-    native: {}
-  },
-  pressure_msl_median: {
-    _id: "pressure_msl_median",
-    type: "state",
-    common: {
-      name: "Pressure MSL Median",
-      type: "number",
-      role: "value.pressure.median",
-      read: true,
-      write: false,
-      unit: "hPa"
-    },
-    native: {}
-  },
-  pressure_msl_min: {
-    _id: "pressure_msl_min",
-    type: "state",
-    common: {
-      name: "Pressure MSL Min",
-      type: "number",
-      role: "value.pressure.min",
-      read: true,
-      write: false,
-      unit: "hPa"
-    },
-    native: {}
-  },
-  pressure_msl_max: {
-    _id: "pressure_msl_max",
-    type: "state",
-    common: {
-      name: "Pressure MSL Max",
-      type: "number",
-      role: "value.pressure.max",
-      read: true,
-      write: false,
-      unit: "hPa"
-    },
-    native: {}
-  },
-  precipitation_min: {
-    _id: "precipitation_min",
-    type: "state",
-    common: {
-      name: "Precipitation Min",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "mm/h"
-    },
-    native: {}
-  },
-  precipitation_max: {
-    _id: "precipitation_max",
-    type: "state",
-    common: {
-      name: "Precipitation Max",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "mm/h"
-    },
-    native: {}
-  },
-  wind_speed_min: {
-    _id: "wind_speed_min",
-    type: "state",
-    common: {
-      name: "Wind Speed Min",
-      type: "number",
-      role: "value.speed.min.wind",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  wind_speed_max: {
-    _id: "wind_speed_max",
-    type: "state",
-    common: {
-      name: "Wind Speed Max",
-      type: "number",
-      role: "value",
-      read: true,
-      write: false,
-      unit: "km/h"
-    },
-    native: {}
-  },
-  temperature_min: {
-    _id: "temperature_min",
-    type: "state",
-    common: {
-      name: "Temperature Min",
-      type: "number",
-      role: "value.temperature.min",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  temperature_max: {
-    _id: "temperature_max",
-    type: "state",
-    common: {
-      name: "Temperature Max",
-      type: "number",
-      role: "value.temperature.max",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  apparent_temperature_min: {
-    _id: "apparent_temperature_min",
-    type: "state",
-    common: {
-      name: "Apparent Temperature Min",
-      type: "number",
-      role: "value.temperature.feelslike.min",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  apparent_temperature_max: {
-    _id: "apparent_temperature_max",
-    type: "state",
-    common: {
-      name: "Apparent Temperature Max",
-      type: "number",
-      role: "value.temperature.feelslike.max",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  apparent_temperature_median: {
-    _id: "apparent_temperature_median",
-    type: "state",
-    common: {
-      name: "Apparent Temperature Median",
-      type: "number",
-      role: "value.temperature.feelslike.median",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  apparent_temperature: {
-    _id: "apparent_temperature",
-    type: "state",
-    common: {
-      name: "Apparent Temperature",
-      type: "number",
-      role: "value.temperature.feelslike",
-      read: true,
-      write: false,
-      unit: "\xB0C"
-    },
-    native: {}
-  },
-  icon_special: {
-    _id: "icon_special",
-    type: "state",
-    common: {
-      name: "Weather Icon(mdi)",
-      type: "string",
-      role: "weather.icon.name",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  iconUrl: {
-    _id: "",
-    type: "state",
-    common: {
-      name: "Icon URL",
-      type: "string",
-      role: "weather.icon",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  icon: {
-    _id: "icon",
-    type: "state",
-    common: {
-      name: "Weather Icon",
-      type: "string",
-      role: "weather.icon.name",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  dayName_short: {
-    _id: "dayName_short",
-    type: "state",
-    common: {
-      name: "Day of Week (short)",
-      type: "string",
-      role: "text",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  dayName_long: {
-    _id: "dayName_long",
-    type: "state",
-    common: {
-      name: "Day of Week (long)",
-      type: "string",
-      role: "text",
-      read: true,
-      write: false
-    },
-    native: {}
-  },
-  day: {
-    _channel: {
-      _id: "day",
-      type: "folder",
-      common: {
-        name: "Day"
-      },
-      native: {}
-    },
-    ...hourly,
-    sunshine: {
-      _id: "sunshine",
-      type: "state",
-      common: {
-        name: "Sunshine (day total)",
-        type: "number",
-        role: "value",
-        read: true,
-        write: false,
-        unit: "min"
-      },
-      native: {}
-    },
-    precipitation: {
-      _id: "precipitation",
-      type: "state",
-      common: {
-        name: "Precipitation (day total)",
-        type: "number",
-        role: "value.precipitation.forecast.0",
-        read: true,
-        write: false,
-        unit: "mm"
-      },
-      native: {}
-    },
-    solar: {
-      _id: "solar",
-      type: "state",
-      common: {
-        name: "Solar Radiation (day total)",
-        type: "number",
-        role: "value.power",
-        read: true,
-        write: false,
-        unit: "kWh/m\xB2"
-      },
-      native: {}
-    }
-  },
-  night: {
-    _channel: {
-      _id: "night",
-      type: "folder",
-      common: {
-        name: "Night"
-      },
-      native: {}
-    },
-    ...hourly,
-    sunshine: {
-      _id: "sunshine",
-      type: "state",
-      common: {
-        name: "Sunshine (night total)",
-        type: "number",
-        role: "value",
-        read: true,
-        write: false,
-        unit: "min"
-      },
-      native: {}
-    },
-    precipitation: {
-      _id: "precipitation",
-      type: "state",
-      common: {
-        name: "Precipitation (night total)",
-        type: "number",
-        role: "value.precipitation.forecast.0",
-        read: true,
-        write: false,
-        unit: "mm"
-      },
-      native: {}
-    },
-    solar: {
-      _id: "solar",
-      type: "state",
-      common: {
-        name: "Solar Radiation (night total)",
-        type: "number",
-        role: "value.power",
-        read: true,
-        write: false,
-        unit: "kWh/m\xB2"
-      },
-      native: {}
-    }
-  }
 };
 const genericStateObjects = {
   default: {
@@ -1215,777 +343,180 @@ const genericStateObjects = {
     native: {}
   },
   weather: {
-    _channel: {
-      _id: "",
-      type: "folder",
-      common: {
-        name: "Weather"
-      },
-      native: {}
-    },
+    _channel: folder("Weather"),
     hourly: {
-      _channel: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Hourly"
-        },
-        native: {}
-      },
-      _array: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Hourly"
-        },
-        native: {}
-      },
+      _channel: folder("Hourly forecast"),
+      _array: folder("Hour"),
       ...hourly
     },
     daily: {
       ...daily,
       hourly: {
-        _channel: { _id: "", type: "folder", common: { name: "Hourly Forecast" }, native: {} },
-        _array: { _id: "", type: "folder", common: { name: "Hour" }, native: {} },
+        _channel: folder("Hourly forecast"),
+        _array: folder("Hour"),
         ...hourly
       },
-      day: {
-        ...daily,
-        _channel: {
-          _id: "day",
-          type: "folder",
-          common: {
-            name: "Day"
-          },
-          native: {}
-        }
-      },
-      night: {
-        ...daily,
-        _channel: {
-          _id: "night",
-          type: "folder",
-          common: {
-            name: "Night"
-          },
-          native: {}
-        }
-      }
+      day: dayNight("Day (sunrise to sunset)"),
+      night: dayNight("Night (before sunrise and after sunset)")
     },
     sources: {
-      _channel: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Station"
-        },
-        native: {}
-      },
-      id: {
-        _id: "id",
-        type: "state",
-        common: {
-          name: "Station ID",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      dwd_station_id: {
-        _id: "dwd_station_id",
-        type: "state",
-        common: {
-          name: "DWD Station ID",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      observation_type: {
-        _id: "observation_type",
-        type: "state",
-        common: {
-          name: "Observation Type",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      lat: {
-        _id: "lat",
-        type: "state",
-        common: {
-          name: "Latitude",
-          type: "number",
-          role: "value.gps.latitude",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      lon: {
-        _id: "lon",
-        type: "state",
-        common: {
-          name: "Longitude",
-          type: "number",
-          role: "value.gps.longitude",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      height: {
-        _id: "height",
-        type: "state",
-        common: {
-          name: "Height",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      station_name: {
-        _id: "station_name",
-        type: "state",
-        common: {
-          name: "Station Name",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      wmo_station_id: {
-        _id: "wmo_station_id",
-        type: "state",
-        common: {
-          name: "WMO Station ID",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      first_record: {
-        _id: "first_record",
-        type: "state",
-        common: {
-          name: "First Record",
-          type: "string",
-          role: "date",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      last_record: {
-        _id: "last_record",
-        type: "state",
-        common: {
-          name: "Last Record",
-          type: "string",
-          role: "date",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      distance: {
-        _id: "distance",
-        type: "state",
-        common: {
-          name: "Distance",
-          type: "number",
-          role: "value.distance",
-          read: true,
-          write: false
-        },
-        native: {}
-      }
+      _channel: folder("Weather stations"),
+      id: numberState("Source ID", "value", void 0, DESC.sourceId),
+      dwd_station_id: textState("DWD station ID"),
+      observation_type: textState("Observation type", "text", DESC.observationType),
+      lat: numberState("Latitude", "value.gps.latitude"),
+      lon: numberState("Longitude", "value.gps.longitude"),
+      height: numberState("Station height", "value", void 0, DESC.stationHeight),
+      station_name: textState("Station name"),
+      wmo_station_id: textState("WMO station ID"),
+      first_record: textState("First record", "date"),
+      last_record: textState("Last record", "date"),
+      distance: numberState("Distance", "value.distance", void 0, DESC.stationDistance)
     },
     current: {
+      _channel: folder("Current weather"),
       ...BrightskyCurrentlyFallback,
-      _channel: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Current Weather"
-        },
-        native: {}
-      },
-      apparent_temperature: {
-        _id: "apparent_temperature",
-        type: "state",
-        common: {
-          name: "Apparent Temperature",
-          type: "number",
-          role: "value.temperature.feelslike",
-          read: true,
-          write: false,
-          unit: "\xB0C"
-        },
-        native: {}
-      },
-      conditionUI: {
-        _id: "condition",
-        type: "state",
-        common: {
-          name: "Condition translated",
-          type: "string",
-          role: "weather.state",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      timestamp: {
-        _id: "timestamp",
-        type: "state",
-        common: {
-          name: "Timestamp",
-          type: "string",
-          role: "date",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      icon_special: {
-        _id: "icon_special",
-        type: "state",
-        common: {
-          name: "Weather Icon(mdi)",
-          type: "string",
-          role: "weather.icon.name",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      iconUrl: {
-        _id: "",
-        type: "state",
-        common: {
-          name: "Icon URL",
-          type: "string",
-          role: "weather.icon",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      wind_bearing_text: {
-        _id: "",
-        type: "state",
-        common: {
-          name: "Wind Bearing Text",
-          type: "string",
-          role: "weather.direction.wind",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      wind_force: {
-        _id: "wind_force",
-        type: "state",
-        common: {
-          name: "Wind Force (Beaufort)",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      wind_force_desc: {
-        _id: "wind_force_desc",
-        type: "state",
-        common: {
-          name: "Wind Force Description",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      source_id: {
-        _id: "source_id",
-        type: "state",
-        common: {
-          name: "Source ID",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      dew_point: {
-        _id: "dew_point",
-        type: "state",
-        common: {
-          name: "Dew Point",
-          type: "number",
-          role: "value.temperature.dewpoint",
-          read: true,
-          write: false,
-          unit: "\xB0C"
-        },
-        native: {}
-      },
-      pressure_msl: {
-        _id: "pressure_msl",
-        type: "state",
-        common: {
-          name: "Pressure MSL",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false,
-          unit: "hPa"
-        },
-        native: {}
-      },
-      wind_direction_10: {
-        _id: "wind_direction_10",
-        type: "state",
-        common: {
-          name: "Wind Direction 10 min",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false,
-          unit: "\xB0"
-        },
-        native: {}
-      },
-      wind_direction_30: {
-        _id: "wind_direction_30",
-        type: "state",
-        common: {
-          name: "Wind Direction 30 min",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false,
-          unit: "\xB0"
-        },
-        native: {}
-      },
-      wind_direction_60: {
-        _id: "wind_direction_60",
-        type: "state",
-        common: {
-          name: "Wind Direction 60 min",
-          type: "number",
-          role: "value.direction.wind",
-          read: true,
-          write: false,
-          unit: "\xB0"
-        },
-        native: {}
-      },
-      wind_speed_10: {
-        _id: "wind_speed_10",
-        type: "state",
-        common: {
-          name: "Wind Speed 10 min",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false,
-          unit: "km/h"
-        },
-        native: {}
-      },
-      wind_speed_30: {
-        _id: "wind_speed_30",
-        type: "state",
-        common: {
-          name: "Wind Speed 30 min",
-          type: "number",
-          role: "value",
-          read: true,
-          write: false,
-          unit: "km/h"
-        },
-        native: {}
-      },
-      wind_speed_60: {
-        _id: "wind_speed_60",
-        type: "state",
-        common: {
-          name: "Wind Speed 60 min",
-          type: "number",
-          role: "value.speed.wind",
-          read: true,
-          write: false,
-          unit: "km/h"
-        },
-        native: {}
-      },
-      temperature: {
-        _id: "temperature",
-        type: "state",
-        common: {
-          name: "Temperature",
-          type: "number",
-          role: "value.temperature",
-          read: true,
-          write: false,
-          unit: "\xB0C"
-        },
-        native: {}
-      },
+      apparent_temperature: numberState(
+        "Apparent temperature",
+        "value.temperature.feelslike",
+        "\xB0C",
+        DESC.apparentTemperature
+      ),
+      conditionUI: textState("Weather condition (translated)", "weather.state", DESC.conditionUI),
+      timestamp: textState("Time of measurement", "date"),
+      icon: textState("Weather icon (Bright Sky)", "weather.icon.name", DESC.icon),
+      icon_special: textState("Weather icon (mdi)", "weather.icon.name", DESC.iconSpecial),
+      iconUrl: textState("Weather icon URL", "weather.icon", DESC.iconUrl),
+      wind_bearing_text: textState(
+        "Wind direction (compass point)",
+        "weather.direction.wind",
+        DESC.windBearingText
+      ),
+      wind_force: numberState("Wind force (Beaufort)", "value", void 0, DESC.windForce),
+      wind_force_desc: textState("Wind force (description)"),
+      source_id: numberState("Source ID", "value", void 0, DESC.sourceId),
+      dew_point: numberState("Dew point", "value.temperature.dewpoint", "\xB0C"),
+      pressure_msl: numberState("Air pressure (sea level)", "value", "hPa"),
+      wind_direction_10: numberState("Wind direction (last 10 min)", "value", "\xB0", DESC.current10),
+      wind_direction_30: numberState("Wind direction (last 30 min)", "value", "\xB0", DESC.current30),
+      wind_direction_60: numberState("Wind direction (last 60 min)", "value.direction.wind", "\xB0", DESC.current60),
+      wind_speed_10: numberState("Wind speed (last 10 min)", "value", "km/h", DESC.current10),
+      wind_speed_30: numberState("Wind speed (last 30 min)", "value", "km/h", DESC.current30),
+      wind_speed_60: numberState("Wind speed (last 60 min)", "value.speed.wind", "km/h", DESC.current60),
+      temperature: numberState("Temperature", "value.temperature", "\xB0C"),
       fallback_source_ids: {
-        _channel: {
-          _id: "fallback_source_ids",
-          type: "folder",
-          common: {
-            name: "Fallback Source IDs"
-          },
-          native: {}
-        },
-        ...BrightskyCurrentlyFallback
-      },
-      icon: {
-        _id: "icon",
-        type: "state",
-        common: {
-          name: "Weather Icon",
-          type: "string",
-          role: "weather.icon.name",
-          read: true,
-          write: false
-        },
-        native: {}
+        _channel: folder("Stations of substitute values"),
+        ...BrightskyCurrentlyFallbackSources
       }
     },
     radar: {
-      _channel: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Weather Radar"
-        },
-        native: {}
-      },
-      _array: {
-        _id: "",
-        type: "folder",
-        common: {
-          name: "Radar Forecast"
-        },
-        native: {}
-      },
-      timestamp: {
-        _id: "timestamp",
-        type: "state",
-        common: {
-          name: "Timestamp",
-          type: "string",
-          role: "date",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      source: {
-        _id: "source",
-        type: "state",
-        common: {
-          name: "Source",
-          type: "string",
-          role: "text",
-          read: true,
-          write: false
-        },
-        native: {}
-      },
-      precipitation_5: {
-        _id: "precipitation_5",
-        type: "state",
-        common: {
-          name: "Precipitation (5 min)",
-          type: "number",
-          role: "value.precipitation",
-          read: true,
-          write: false,
-          unit: "mm"
-        },
-        native: {}
-      },
-      precipitation_5_min: {
-        _id: "precipitation_5_min",
-        type: "state",
-        common: {
-          name: "Precipitation Min (5 min)",
-          type: "number",
-          role: "value.precipitation",
-          read: true,
-          write: false,
-          unit: "mm"
-        },
-        native: {}
-      },
-      precipitation_5_max: {
-        _id: "precipitation_5_max",
-        type: "state",
-        common: {
-          name: "Precipitation Max (5 min)",
-          type: "number",
-          role: "value.precipitation",
-          read: true,
-          write: false,
-          unit: "mm"
-        },
-        native: {}
-      },
-      precipitation_5_median: {
-        _id: "precipitation_5_median",
-        type: "state",
-        common: {
-          name: "Precipitation Median (5 min)",
-          type: "number",
-          role: "value.precipitation",
-          read: true,
-          write: false,
-          unit: "mm"
-        },
-        native: {}
-      },
-      forecast_time: {
-        _id: "forecast_time",
-        type: "state",
-        common: {
-          name: "Forecast Time",
-          type: "string",
-          role: "date",
-          read: true,
-          write: false
-        },
-        native: {}
-      }
+      _channel: folder("Weather radar"),
+      _array: folder("5-minute interval"),
+      timestamp: textState("Time", "date"),
+      source: textState("Radar source"),
+      precipitation_5: numberState(
+        "Precipitation (5 min, average)",
+        "value.precipitation",
+        "mm",
+        DESC.radarAverage
+      ),
+      precipitation_5_min: numberState("Precipitation (5 min, min)", "value.precipitation", "mm", DESC.radarMin),
+      precipitation_5_max: numberState("Precipitation (5 min, max)", "value.precipitation", "mm", DESC.radarMax),
+      precipitation_5_median: numberState(
+        "Precipitation (5 min, median)",
+        "value.precipitation",
+        "mm",
+        DESC.radarMedian
+      ),
+      forecast_time: textState("Time of the radar data", "date", DESC.radarForecastTime)
     }
   },
   max_precipitation_forecast: {
-    _channel: {
-      _id: "max_precipitation_forecast",
-      type: "folder",
-      common: {
-        name: "Max Precipitation Forecast"
-      },
-      native: {}
-    },
-    next_05min: {
-      _id: "next_05min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 5 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes"
-      },
-      native: {}
-    },
-    next_10min: {
-      _id: "next_10min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 10 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 10 minutes"
-      },
-      native: {}
-    },
-    next_15min: {
-      _id: "next_15min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 15 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 15 minutes"
-      },
-      native: {}
-    },
-    next_30min: {
-      _id: "next_30min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 30 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 30 minutes"
-      },
-      native: {}
-    },
-    next_45min: {
-      _id: "next_45min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 45 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 45 minutes"
-      },
-      native: {}
-    },
-    next_60min: {
-      _id: "next_60min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 60 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 60 minutes"
-      },
-      native: {}
-    },
-    next_90min: {
-      _id: "next_90min",
-      type: "state",
-      common: {
-        name: "Max Precipitation Next 90 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum precipitation per 5 minutes in next 90 minutes"
-      },
-      native: {}
-    },
-    next_05min_sum: {
-      _id: "next_05min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 5 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes"
-      },
-      native: {}
-    },
-    next_10min_sum: {
-      _id: "next_10min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 10 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 10 minutes"
-      },
-      native: {}
-    },
-    next_15min_sum: {
-      _id: "next_15min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 15 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 15 minutes"
-      },
-      native: {}
-    },
-    next_30min_sum: {
-      _id: "next_30min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 30 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 30 minutes"
-      },
-      native: {}
-    },
-    next_45min_sum: {
-      _id: "next_45min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 45 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 45 minutes"
-      },
-      native: {}
-    },
-    next_60min_sum: {
-      _id: "next_60min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 60 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 60 minutes"
-      },
-      native: {}
-    },
-    next_90min_sum: {
-      _id: "next_90min_sum",
-      type: "state",
-      common: {
-        name: "Max Cumulative Precipitation Next 90 Minutes",
-        type: "number",
-        role: "value.precipitation.forecast",
-        read: true,
-        write: false,
-        unit: "mm",
-        desc: "Maximum cumulative precipitation across grid areas per 5 minutes in next 90 minutes"
-      },
-      native: {}
-    }
+    _channel: folder("Precipitation forecast (radar)"),
+    next_05min: numberState(
+      "Max. precipitation in the next 5 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_10min: numberState(
+      "Max. precipitation in the next 10 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_15min: numberState(
+      "Max. precipitation in the next 15 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_30min: numberState(
+      "Max. precipitation in the next 30 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_45min: numberState(
+      "Max. precipitation in the next 45 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_60min: numberState(
+      "Max. precipitation in the next 60 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_90min: numberState(
+      "Max. precipitation in the next 90 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxPrecipitation
+    ),
+    next_05min_sum: numberState(
+      "Max. precipitation total in the next 5 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_10min_sum: numberState(
+      "Max. precipitation total in the next 10 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_15min_sum: numberState(
+      "Max. precipitation total in the next 15 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_30min_sum: numberState(
+      "Max. precipitation total in the next 30 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_45min_sum: numberState(
+      "Max. precipitation total in the next 45 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_60min_sum: numberState(
+      "Max. precipitation total in the next 60 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    ),
+    next_90min_sum: numberState(
+      "Max. precipitation total in the next 90 minutes",
+      "value.precipitation.forecast",
+      "mm",
+      DESC.maxCumulativePrecipitation
+    )
   }
 };
 const Defaults = {
@@ -2004,6 +535,7 @@ const Defaults = {
 };
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
+  CURRENT_MEASURED_KEYS,
   Defaults,
   defaultChannel,
   genericStateObjects
