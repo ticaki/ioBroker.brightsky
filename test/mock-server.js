@@ -41,16 +41,17 @@ const stationSource = {
     station_name: 'Nauheim, Bad',
     wmo_station_id: 'L635',
 };
+// A real station-id answer has no fallback_source_ids at all
+const { fallback_source_ids: _noFallback, ...currentWithoutFallback } = currentFixture.weather;
 const stationByIdFixture = {
     weather: {
-        ...currentFixture.weather,
+        ...currentWithoutFallback,
         source_id: stationSource.id,
         condition: null,
         cloud_cover: null,
         visibility: null,
         sunshine_30: null,
         sunshine_60: null,
-        fallback_source_ids: null,
         icon: 'clear-day',
     },
     sources: [stationSource],

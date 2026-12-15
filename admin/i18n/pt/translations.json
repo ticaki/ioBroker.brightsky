@@ -82,5 +82,7 @@
     "Advanced": "Avançado",
     "N": "N",
     "weatherTextLanguage": "Idioma dos textos meteorológicos",
-    "weatherTextLanguageTooltip": "Idioma dos valores traduzidos (condição, direção do vento, dias da semana). 'System' usa o idioma do sistema ioBroker."
+    "weatherTextLanguageTooltip": "Idioma dos valores traduzidos (condição, direção do vento, dias da semana). 'System' usa o idioma do sistema ioBroker.",
+    "stationFallback": "Completar valores em falta com outras estações",
+    "stationFallbackHelp": "Apenas tempo atual: os valores que a estação não mede (p. ex. condição meteorológica, nebulosidade, vento) são obtidos de outras estações dentro da distância máxima. Sem esta opção a estação indica frequentemente 'clear-day', porque faltam a condição e a nebulosidade. As estações utilizadas são registadas no log uma vez após o arranque do adaptador."
 }

@@ -82,5 +82,7 @@
     "Advanced": "Advanced",
     "N": "N",
     "weatherTextLanguage": "Language for weather texts",
-    "weatherTextLanguageTooltip": "Language for translated state values (condition text, wind direction, weekday names). 'System' uses the ioBroker system language."
+    "weatherTextLanguageTooltip": "Language for translated state values (condition text, wind direction, weekday names). 'System' uses the ioBroker system language.",
+    "stationFallback": "Fill missing values from other stations",
+    "stationFallbackHelp": "Current weather only: values the station does not measure (e.g. weather condition, cloud cover, wind) are taken from other stations within the maximum distance. Without this the station often reports 'clear-day' because condition and cloud cover are missing. The stations used are logged once after the adapter start."
 }

@@ -893,5 +893,51 @@ tests.integration(path.join(__dirname, '..'), {
                 });
             }).timeout(40000);
         });
+
+        suite('should query only the DWD station when fallback stations are disabled', getHarness => {
+            let harness;
+
+            before(() => {
+                harness = getHarness();
+            });
+
+            it('queries only the station when stationFallback is disabled', () => {
+                return new Promise(async (resolve, reject) => {
+                    try {
+                        harness = getHarness();
+                        const obj = await harness.objects.getObject('system.adapter.brightsky.0');
+
+                        Object.assign(obj.native, {
+                            position: GERMAN_COORDINATES,
+                            dwd_station_id: '03442',
+                            wmo_station: '',
+                            stationFallback: false,
+                            createCurrently: true,
+                            createHourly: false,
+                            createDaily: false,
+                            createRadar: false,
+                            createRadarData: false,
+                            panels: [],
+                        });
+
+                        harness.objects.setObject(obj._id, obj);
+                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await wait(15000);
+
+                        const values = await readStates(harness, ['brightsky.0.current.icon']);
+                        // Station-only answer of the mock: no condition/cloud_cover, icon defaults to clear-day
+                        expect(values['brightsky.0.current.icon'], 'icon of the station-only query').to.equal(
+                            'clear-day',
+                        );
+
+                        console.log('✅ stationFallback=false keeps the station-only query');
+                        await harness.stopAdapter();
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            }).timeout(40000);
+        });
     }
 });

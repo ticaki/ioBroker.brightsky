@@ -82,5 +82,7 @@
     "Advanced": "Zaawansowane",
     "N": "N",
     "weatherTextLanguage": "Język tekstów pogodowych",
-    "weatherTextLanguageTooltip": "Język przetłumaczonych wartości (warunki, kierunek wiatru, dni tygodnia). 'System' używa języka systemowego ioBroker."
+    "weatherTextLanguageTooltip": "Język przetłumaczonych wartości (warunki, kierunek wiatru, dni tygodnia). 'System' używa języka systemowego ioBroker.",
+    "stationFallback": "Uzupełniaj brakujące wartości z innych stacji",
+    "stationFallbackHelp": "Tylko bieżąca pogoda: wartości, których stacja nie mierzy (np. warunki pogodowe, zachmurzenie, wiatr), są pobierane z innych stacji w maksymalnej odległości. Bez tej opcji stacja często zgłasza 'clear-day', ponieważ brakuje warunków i zachmurzenia. Użyte stacje są zapisywane w logu jednorazowo po uruchomieniu adaptera."
 }

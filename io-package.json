@@ -162,7 +162,8 @@
     "position": "",
     "language": "",
     "pollInterval": 1,
-    "maxDistance": 50000
+    "maxDistance": 50000,
+    "stationFallback": true
   },
   "objects": [],
   "instanceObjects": [

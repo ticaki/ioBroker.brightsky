@@ -82,5 +82,7 @@
     "General": "Generale",
     "Advanced": "Avanzato",
     "weatherTextLanguage": "Lingua dei testi meteo",
-    "weatherTextLanguageTooltip": "Lingua dei valori tradotti (condizione, direzione del vento, giorni della settimana). 'System' usa la lingua di sistema di ioBroker."
+    "weatherTextLanguageTooltip": "Lingua dei valori tradotti (condizione, direzione del vento, giorni della settimana). 'System' usa la lingua di sistema di ioBroker.",
+    "stationFallback": "Integrare i valori mancanti da altre stazioni",
+    "stationFallbackHelp": "Solo meteo attuale: i valori che la stazione non misura (ad es. condizioni meteo, nuvolosità, vento) vengono presi da altre stazioni entro la distanza massima. Senza questa opzione la stazione indica spesso 'clear-day', perché mancano condizioni e nuvolosità. Le stazioni utilizzate vengono registrate una volta nel log dopo l'avvio dell'adattatore."
 }

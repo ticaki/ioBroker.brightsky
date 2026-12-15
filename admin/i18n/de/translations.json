@@ -82,5 +82,7 @@
     "General": "Allgemein",
     "Advanced": "Erweitert",
     "weatherTextLanguage": "Sprache der Wettertexte",
-    "weatherTextLanguageTooltip": "Sprache für übersetzte Statuswerte (Wetterzustand, Windrichtung, Wochentage). 'System' verwendet die ioBroker-Systemsprache."
+    "weatherTextLanguageTooltip": "Sprache für übersetzte Statuswerte (Wetterzustand, Windrichtung, Wochentage). 'System' verwendet die ioBroker-Systemsprache.",
+    "stationFallback": "Fehlende Werte von anderen Stationen ergänzen",
+    "stationFallbackHelp": "Nur aktuelles Wetter: Werte, die die Station nicht misst (z. B. Wetterzustand, Bewölkung, Wind), werden von anderen Stationen innerhalb der maximalen Entfernung übernommen. Ohne diese Option meldet die Station oft 'clear-day', weil Wetterzustand und Bewölkung fehlen. Welche Stationen verwendet werden, steht einmal nach dem Adapterstart im Log."
 }
