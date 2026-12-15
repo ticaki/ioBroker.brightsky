@@ -840,5 +840,58 @@ tests.integration(path.join(__dirname, '..'), {
                 });
             }).timeout(40000);
         });
+
+        // Issue #154: with a configured DWD station, current weather must be queried by the
+        // station's coordinates so Bright Sky fills missing values (condition, cloud_cover)
+        // from fallback stations instead of defaulting the icon to "clear-day".
+        suite('should fill current weather of a DWD station from fallback stations', getHarness => {
+            let harness;
+
+            before(() => {
+                harness = getHarness();
+            });
+
+            it('uses station coordinates for current_weather when dwd_station_id is set', () => {
+                return new Promise(async (resolve, reject) => {
+                    try {
+                        harness = getHarness();
+                        const obj = await harness.objects.getObject('system.adapter.brightsky.0');
+
+                        Object.assign(obj.native, {
+                            position: GERMAN_COORDINATES,
+                            dwd_station_id: '03442',
+                            wmo_station: '',
+                            createCurrently: true,
+                            createHourly: false,
+                            createDaily: false,
+                            createRadar: false,
+                            createRadarData: false,
+                            panels: [],
+                        });
+
+                        harness.objects.setObject(obj._id, obj);
+                        await harness.startAdapterAndWait(false, await getMockEnv());
+                        await wait(15000);
+
+                        const stateIds = await harness.dbConnection.getStateIDs('brightsky.0.current.*');
+                        const values = await readStates(harness, stateIds);
+
+                        expect(values['brightsky.0.current.condition'], 'condition from fallback station').to.equal(
+                            'fog',
+                        );
+                        expect(values['brightsky.0.current.icon'], 'icon from coordinate query').to.equal('fog');
+                        expect(values['brightsky.0.current.cloud_cover'], 'cloud_cover from fallback station').to.equal(
+                            100,
+                        );
+
+                        console.log('✅ DWD station current weather filled from fallback stations (fog)');
+                        await harness.stopAdapter();
+                        resolve(true);
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+            }).timeout(40000);
+        });
     }
 });

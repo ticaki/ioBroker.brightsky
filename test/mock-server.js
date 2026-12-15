@@ -25,6 +25,49 @@ const currentFixture = load('current_weather.json');
 const hourlyFixture = load('hourly_weather.json');
 const dailyFixture = load('daily_weather.json');
 
+// Issue #154: a DWD station queried by station id returns null for parameters it does
+// not measure (condition, cloud_cover, ...) and Bright Sky defaults the icon to
+// "clear-day". Queried by the station's own coordinates, missing values are filled from
+// fallback stations. The mock mimics both answers for the test station below.
+const STATION_DWD_ID = '03442';
+const STATION_LAT = 50.3574;
+const STATION_LON = 8.75056;
+const stationSource = {
+    id: 155647,
+    dwd_station_id: STATION_DWD_ID,
+    observation_type: 'synop',
+    lat: STATION_LAT,
+    lon: STATION_LON,
+    station_name: 'Nauheim, Bad',
+    wmo_station_id: 'L635',
+};
+const stationByIdFixture = {
+    weather: {
+        ...currentFixture.weather,
+        source_id: stationSource.id,
+        condition: null,
+        cloud_cover: null,
+        visibility: null,
+        sunshine_30: null,
+        sunshine_60: null,
+        fallback_source_ids: null,
+        icon: 'clear-day',
+    },
+    sources: [stationSource],
+};
+const stationByCoordsFixture = {
+    weather: {
+        ...currentFixture.weather,
+        source_id: stationSource.id,
+        condition: 'fog',
+        cloud_cover: 100,
+        visibility: 150,
+        fallback_source_ids: { condition: 4711, cloud_cover: 4711, visibility: 4711 },
+        icon: 'fog',
+    },
+    sources: [stationSource, { id: 4711, dwd_station_id: '99999', lat: 50.4, lon: 8.8, station_name: 'Fallback' }],
+};
+
 const HOUR = 60 * 60 * 1000;
 const FIVE_MIN = 5 * 60 * 1000;
 
@@ -91,6 +134,12 @@ function buildRadar() {
  */
 function resolve(url) {
     if (url.includes('/current_weather')) {
+        if (getParam(url, 'dwd_station_id') === STATION_DWD_ID) {
+            return stationByIdFixture;
+        }
+        if (parseFloat(getParam(url, 'lat')) === STATION_LAT && parseFloat(getParam(url, 'lon')) === STATION_LON) {
+            return stationByCoordsFixture;
+        }
         return currentFixture;
     }
     if (url.includes('/radar')) {
