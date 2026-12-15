@@ -14,6 +14,7 @@ import {
     type BrightskyWeather,
 } from './lib/definition';
 import * as suncalc from 'suncalc';
+import { ZonedTime } from './lib/zonedTime';
 
 // Load your modules here, e.g.:
 // import * as fs from "node:fs";
@@ -34,6 +35,10 @@ const RETRYABLE_NETWORK_CODES = new Set([
 ]);
 // Number of attempts per request (1 initial attempt + 2 retries)
 const FETCH_MAX_ATTEMPTS = 3;
+// If the daily update fails, retry after these delays (last one repeats) instead of waiting for the
+// next regular slot (5:00 / 18:00 / midnight) - otherwise a short API outage at midnight leaves the
+// forecast on the previous day until the evening.
+const DAILY_RETRY_DELAYS_MS = [15 * 60_000, 30 * 60_000, 60 * 60_000];
 
 class Brightsky extends utils.Adapter {
     library: Library;
@@ -49,6 +54,10 @@ class Brightsky extends utils.Adapter {
     // This is distinct from the processed radarData array, which contains converted/processed values.
     rawRadarData: BrightskyRadarItem[] = [];
     radarRotationTimeout: ioBroker.Timeout | null | undefined = undefined;
+    // Calendar calculations (day boundaries, labels, schedules) in the configured or host time zone
+    zonedTime: ZonedTime = new ZonedTime();
+    // Number of consecutive failed daily updates, drives the retry delay
+    dailyFailureCount: number = 0;
     // Base URL of the Bright Sky API. Overridable via the BRIGHTSKY_API_BASE environment
     // variable - used by the integration tests to point at a local mock server (so no real
     // requests hit api.brightsky.dev), and usable in production against a self-hosted instance.
@@ -88,6 +97,14 @@ class Brightsky extends utils.Adapter {
         });
 
         await this.setState('info.connection', false, true);
+
+        const timeZone = (this.config.timeZone ?? '').trim();
+        if (timeZone && !ZonedTime.isValidTimeZone(timeZone)) {
+            this.log.warn(`Invalid time zone '${timeZone}' - using the time zone of the system instead.`);
+            this.zonedTime = new ZonedTime();
+        } else {
+            this.zonedTime = new ZonedTime(timeZone);
+        }
 
         await this.library.init();
 
@@ -325,32 +342,44 @@ class Brightsky extends utils.Adapter {
         if (this.weatherTimeout[2]) {
             this.clearTimeout(this.weatherTimeout[2]);
         }
-        await this.weatherDailyUpdate();
-        let loopTime = 100000;
-        if (!this.config.createDailyCustomInterval) {
-            if (new Date().getHours() >= 5 && new Date().getHours() < 18) {
-                loopTime = new Date().setHours(18, 0, 0, 0);
-            } else if (new Date().getHours() >= 18) {
-                loopTime = new Date().setHours(0, 0, 0, 0);
-            } else {
-                loopTime = new Date().setHours(5, 0, 0, 0);
-            }
+        const success = await this.weatherDailyUpdate();
+        let loopTime: number;
+        if (success) {
+            this.dailyFailureCount = 0;
+            loopTime = this.getNextDailyUpdateTime(Date.now()) + 30000 + Math.ceil(Math.random() * 30000) - Date.now();
+            loopTime = Math.max(loopTime, 15 * 60000); // Ensure minimum interval of 15 minutes
         } else {
-            loopTime = new Date().setHours(
-                Math.min(new Date().getHours() + this.config.createDailyCustomInterval, 24),
-                0,
-                0,
-                0,
-            );
+            loopTime =
+                DAILY_RETRY_DELAYS_MS[Math.min(this.dailyFailureCount, DAILY_RETRY_DELAYS_MS.length - 1)] +
+                Math.ceil(Math.random() * 30000);
+            this.dailyFailureCount++;
+            this.log.info(`Daily weather update failed, retrying in ${Math.round(loopTime / 60000)} minutes.`);
         }
-        loopTime = loopTime + 30000 + Math.ceil(Math.random() * 30000) - Date.now(); // Calculate the time until the next update
-        if (loopTime <= 0) {
-            loopTime = loopTime + 24 * 60 * 60 * 1000; // If the time is in the past, set it to the next day
-        }
-        loopTime = Math.max(loopTime, 15 * 60000); // Ensure minimum interval of 15 minutes
         this.weatherTimeout[2] = this.setTimeout(() => {
             void this.weatherDailyLoop();
         }, loopTime);
+    }
+
+    /**
+     * Returns the next regular slot for the daily update after `now`:
+     * 5:00, 18:00 and midnight - or every createDailyCustomInterval hours (aligned to full hours,
+     * capped at midnight) if configured.
+     *
+     * @param now current time in epoch milliseconds
+     * @returns epoch milliseconds of the next slot
+     */
+    getNextDailyUpdateTime(now: number): number {
+        const hour = this.zonedTime.parts(now).hour;
+        if (this.config.createDailyCustomInterval) {
+            return this.zonedTime.atHour(now, Math.min(hour + this.config.createDailyCustomInterval, 24));
+        }
+        if (hour < 5) {
+            return this.zonedTime.atHour(now, 5);
+        }
+        if (hour < 18) {
+            return this.zonedTime.atHour(now, 18);
+        }
+        return this.zonedTime.startOfDay(now, 1);
     }
 
     /**
@@ -359,15 +388,13 @@ class Brightsky extends utils.Adapter {
      * and creates aggregated daily values. For the first hourlyForecastDays days, also stores
      * raw hourly data nested under daily.XX.hourly.
      */
-    async weatherDailyUpdate(): Promise<void> {
-        const startTime = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+    async weatherDailyUpdate(): Promise<boolean> {
+        const now = Date.now();
+        const startTime = new Date(this.zonedTime.startOfDay(now)).toISOString();
         // Ensure the date range covers exactly forecastDays days including today
         const forecastDaysCount = this.config.forecastDays || 0;
         const daysToAdd = Math.max(0, forecastDaysCount - 1);
-        const endDate = new Date();
-        endDate.setDate(endDate.getDate() + daysToAdd);
-        endDate.setHours(23, 59, 59, 999);
-        const endTime = endDate.toISOString();
+        const endTime = new Date(this.zonedTime.startOfDay(now, daysToAdd + 1) - 1).toISOString();
         try {
             const response = await this.fetch(
                 `${this.apiBaseUrl}/weather?${this.posId}&max_dist=${this.config.maxDistance}&date=${startTime}&last_date=${endTime}`,
@@ -387,7 +414,6 @@ class Brightsky extends utils.Adapter {
                     const weatherArr: Record<string, (string | number | null)[]>[] = [];
                     const resultArr: Partial<BrightskyDailyData>[] = [];
                     const rawHourlyByDay: BrightskyWeather[][] = [];
-                    const currentDay = new Date(new Date().setHours(0, 0, 0, 0)).getTime(); // Current day in milliseconds
                     for (const item of result.data.weather as BrightskyWeather[]) {
                         if (!item) {
                             continue; // Skip if item is null or undefined
@@ -400,9 +426,12 @@ class Brightsky extends utils.Adapter {
                             item.relative_humidity,
                         );
 
-                        const day = Math.floor(
-                            (new Date(item.timestamp).getTime() - currentDay) / (24 * 60 * 60 * 1000),
-                        );
+                        // Calendar day relative to today - not a 24 h division, days with a DST switch
+                        // have 23 or 25 hours
+                        const day = this.zonedTime.dayIndex(item.timestamp, now);
+                        if (day < 0 || day > daysToAdd) {
+                            continue; // outside of the requested days
+                        }
                         if (weatherArr[day] === undefined) {
                             weatherArr[day] = {};
                         }
@@ -412,11 +441,10 @@ class Brightsky extends utils.Adapter {
                             }
                             // Strip the API metadata field before storing hourly items
                             const { fallback_source_ids: _ignored, ...itemFiltered } = item;
-                            // Add time label (HH:MM) in local system time
+                            // Add time label (HH:MM) in the configured (or system) time zone
                             let timeLabel: string | undefined;
                             if (item.timestamp) {
-                                const ts = new Date(item.timestamp);
-                                timeLabel = `${ts.getHours().toString().padStart(2, '0')}:${ts.getMinutes().toString().padStart(2, '0')}`;
+                                timeLabel = this.zonedTime.timeLabel(item.timestamp);
                             }
                             const hourlyItem = {
                                 _label: timeLabel,
@@ -436,6 +464,9 @@ class Brightsky extends utils.Adapter {
                         }
                     }
                     for (let i = 0; i < weatherArr.length; i++) {
+                        if (weatherArr[i] === undefined) {
+                            break; // a gap in the data - stop here so daily.XX stays aligned with the day index
+                        }
                         this.log.debug(`Processing daily data for day ${i}: ${JSON.stringify(weatherArr[i])}`);
                         const dailyData: Partial<BrightskyDailyData> = this.aggregateWeatherValues(weatherArr[i], {
                             timestamp: 'middle',
@@ -453,9 +484,7 @@ class Brightsky extends utils.Adapter {
                         }) as Partial<BrightskyDailyData>;
 
                         // Calculate sunrise/sunset based on day index, not timestamp, to avoid timezone issues
-                        const currentDayLocal = new Date(new Date().setHours(12, 0, 0, 0));
-                        const targetDate = new Date(currentDayLocal);
-                        targetDate.setDate(currentDayLocal.getDate() + i);
+                        const targetDate = new Date(this.zonedTime.atHour(now, 12, i));
                         const times = this.getSunTimes(
                             targetDate,
                             parseFloat(this.config.position.split(',')[0]),
@@ -471,8 +500,8 @@ class Brightsky extends utils.Adapter {
                         // Add weekday names in system language
                         const date = new Date(dailyData.timestamp as string);
                         const systemLanguage = this.library.getLocalLanguage();
-                        dailyData.dayName_short = date.toLocaleString(systemLanguage, { weekday: 'short' });
-                        dailyData.dayName_long = date.toLocaleString(systemLanguage, { weekday: 'long' });
+                        dailyData.dayName_short = this.zonedTime.format(date, systemLanguage, { weekday: 'short' });
+                        dailyData.dayName_long = this.zonedTime.format(date, systemLanguage, { weekday: 'long' });
 
                         // Calculate day and night data
                         const { dayData, nightData } = this.calculateDayNightData(
@@ -492,11 +521,15 @@ class Brightsky extends utils.Adapter {
                     await this.library.writeFromJson('daily.r', 'weather.daily', genericStateObjects, resultArr, true);
 
                     await this.setState('info.connection', true, true);
+                    return true;
                 }
             }
+            this.log.warn('Daily weather data response contained no weather data.');
+            return false;
         } catch (error: any) {
             this.handleFetchError(error);
             await this.setState('info.connection', false, true);
+            return false;
         }
     }
 
@@ -517,8 +550,8 @@ class Brightsky extends utils.Adapter {
         if (times.sunrise && times.sunset && !isNaN(times.sunrise.getTime()) && !isNaN(times.sunset.getTime())) {
             return { sunrise: times.sunrise, sunset: times.sunset, hasSunTimes: true };
         }
-        const dayStart = new Date(new Date(date).setHours(0, 0, 0, 0));
-        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
+        const dayStart = new Date(this.zonedTime.startOfDay(date));
+        const dayEnd = new Date(this.zonedTime.startOfDay(date, 1) - 1);
         // Polar day: the whole day is daytime. Polar night: sunrise after sunset, so no hour matches.
         return times.alwaysUp
             ? { sunrise: dayStart, sunset: dayEnd, hasSunTimes: false }

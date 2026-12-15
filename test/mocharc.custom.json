@@ -1,4 +1,5 @@
 {
     "require": ["test/mocha.setup.js", "ts-node/register", "source-map-support/register"],
+    "node-option": ["no-experimental-strip-types"],
     "watch-files": ["src/**/*.test.ts"]
 }

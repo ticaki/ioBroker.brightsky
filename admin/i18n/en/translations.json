@@ -82,5 +82,7 @@
     "Advanced": "Advanced",
     "N": "N",
     "weatherTextLanguage": "Language for weather texts",
-    "weatherTextLanguageTooltip": "Language for translated state values (condition text, wind direction, weekday names). 'System' uses the ioBroker system language."
+    "weatherTextLanguageTooltip": "Language for translated state values (condition text, wind direction, weekday names). 'System' uses the ioBroker system language.",
+    "timeZone": "Time zone",
+    "timeZoneTooltip": "Time zone for day boundaries, time labels and the daily update times. 'System' (empty) uses the time zone of the ioBroker host. Only needs to be set if the host runs in a different time zone than your location (e.g. UTC in Docker)."
 }

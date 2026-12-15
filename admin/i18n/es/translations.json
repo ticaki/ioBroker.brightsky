@@ -82,5 +82,7 @@
     "General": "General",
     "Advanced": "Avanzado",
     "weatherTextLanguage": "Idioma de los textos meteorológicos",
-    "weatherTextLanguageTooltip": "Idioma de los valores traducidos (condición, dirección del viento, días de la semana). 'System' usa el idioma del sistema ioBroker."
+    "weatherTextLanguageTooltip": "Idioma de los valores traducidos (condición, dirección del viento, días de la semana). 'System' usa el idioma del sistema ioBroker.",
+    "timeZone": "Zona horaria",
+    "timeZoneTooltip": "Zona horaria para los límites de los días, las etiquetas de hora y las horas de actualización del pronóstico diario. 'System' (vacío) usa la zona horaria del host de ioBroker. Solo es necesario si el host funciona en una zona horaria distinta a tu ubicación (p. ej. UTC en Docker)."
 }
