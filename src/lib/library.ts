@@ -1,4 +1,5 @@
 import _fs from 'node:fs';
+import _path from 'node:path';
 import { genericStateObjects } from './definition';
 
 // only change this for other adapters
@@ -70,6 +71,7 @@ class CustomLog {
 }
 
 export class Library extends BaseClass {
+    private static translationFiles: Map<string, Record<string, string> | null> = new Map();
     private stateDataBase: { [key: string]: LibraryStateVal } = {};
     private forbiddenDirs: string[] = [];
     private translation: { [key: string]: string } = {};
@@ -366,9 +368,7 @@ export class Library extends BaseClass {
                 throw new Error('writedp try to create a state without object informations.');
             }
             obj._id = `${this.adapter.name}.${this.adapter.instance}.${dp}`;
-            if (typeof obj.common.name == 'string') {
-                obj.common.name = await this.getTranslationObj(obj.common.name);
-            }
+            await this.translateObjectTexts(obj);
             if (!del) {
                 if (obj.common.states) {
                     const temp = await this.adapter.getObjectAsync(dp);
@@ -382,9 +382,7 @@ export class Library extends BaseClass {
             const stateType = obj && obj.common && obj.common.type;
             node = this.setdb(dp, obj.type, undefined, stateType, true, Date.now(), obj);
         } else if (node.init && obj) {
-            if (typeof obj.common.name == 'string') {
-                obj.common.name = await this.getTranslationObj(obj.common.name);
-            }
+            await this.translateObjectTexts(obj);
             if (!del) {
                 if (obj.common.states) {
                     const temp = await this.adapter.getObjectAsync(dp);
@@ -422,6 +420,22 @@ export class Library extends BaseClass {
                     ts: Date.now(),
                     ack: ack,
                 });
+            }
+        }
+    }
+
+    /**
+     * Translates common.name and common.desc (English texts as translation keys) of an object definition.
+     * Names and descriptions are always defined by the adapter and overwrite existing ones.
+     *
+     * @param obj object definition, will be changed
+     */
+    async translateObjectTexts(obj: ioBroker.Object): Promise<void> {
+        const common = obj.common as Record<string, unknown>;
+        for (const field of ['name', 'desc'] as const) {
+            const key = common[field];
+            if (typeof key === 'string') {
+                common[field] = await this.getTranslationObj(key);
             }
         }
     }
@@ -742,26 +756,43 @@ export class Library extends BaseClass {
         return this.translation[key] !== undefined;
     }
 
+    /**
+     * Reads admin/i18n/<language>/translations.json (cached). Works from src/lib (tests) and build/lib.
+     *
+     * @param language ioBroker language
+     * @returns translations or null if the file does not exist
+     */
+    private readTranslationFile(language: string): Record<string, string> | null {
+        if (!Library.translationFiles.has(language)) {
+            let data: Record<string, string> | null = null;
+            try {
+                data = JSON.parse(
+                    _fs.readFileSync(
+                        _path.join(__dirname, '..', '..', 'admin', 'i18n', language, 'translations.json'),
+                        'utf8',
+                    ),
+                );
+            } catch {
+                data = null;
+            }
+            Library.translationFiles.set(language, data);
+        }
+        return Library.translationFiles.get(language) ?? null;
+    }
+
     async getTranslationObj(key: string): Promise<ioBroker.StringOrTranslated> {
         const language: ioBroker.Languages[] = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 'uk', 'zh-cn'];
         const result: Partial<Record<ioBroker.Languages, string>> = {};
         for (const l of language) {
-            try {
-                const i = await import(`../../../admin/i18n/${l}/translations.json`);
-                if (i[key] !== undefined) {
-                    result[l] = i[key];
-                }
-            } catch {
-                /*if (this.adapter.config.logUnknownTokens) {
-                    this.unknownTokens[key] = '';
-                }*/
+            const i = this.readTranslationFile(l);
+            if (!i) {
                 return key;
+            }
+            if (i[key] !== undefined) {
+                result[l] = i[key];
             }
         }
         if (result.en == undefined) {
-            /*if (this.adapter.config.logUnknownTokens) {
-                this.unknownTokens[key] = '';
-            }*/
             return key;
         }
         return result as ioBroker.StringOrTranslated;
@@ -769,10 +800,11 @@ export class Library extends BaseClass {
 
     async checkLanguage(): Promise<void> {
         const lang = this.getLocalLanguage();
-        try {
-            this.log.debug(`Load language ${lang}`);
-            this.translation = await import(`../../admin/i18n/${lang}/translations.json`);
-        } catch {
+        this.log.debug(`Load language ${lang}`);
+        const translation = this.readTranslationFile(lang);
+        if (translation) {
+            this.translation = translation;
+        } else {
             this.log.warn(`Language ${lang} not exist!`);
         }
     }

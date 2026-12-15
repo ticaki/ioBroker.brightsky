@@ -15,6 +15,7 @@ import {
 } from './lib/definition';
 import * as suncalc from 'suncalc';
 import { ZonedTime } from './lib/zonedTime';
+import { calculateAstronomyData, getUtcOffsetMinutes } from './lib/astronomy';
 
 // Load your modules here, e.g.:
 // import * as fs from "node:fs";
@@ -164,7 +165,7 @@ class Brightsky extends utils.Adapter {
                 await this.library.writedp(`radar.data`, null, {
                     _id: '',
                     type: 'channel',
-                    common: { name: 'Radar Data' },
+                    common: { name: 'Radar data (5-minute intervals)' },
                     native: {},
                 });
             }
@@ -509,6 +510,17 @@ class Brightsky extends utils.Adapter {
                             dailyData.sunset = times.sunset.getTime();
                             dailyData.sunrise = times.sunrise.getTime();
                         }
+
+                        // Twilight, day/night length, moon times and moon phase for the local calendar day
+                        const astronomy = calculateAstronomyData(
+                            targetDate,
+                            parseFloat(this.config.position.split(',')[0]),
+                            parseFloat(this.config.position.split(',')[1]),
+                            getUtcOffsetMinutes(this.zonedTime.timeZone, targetDate),
+                        );
+                        Object.assign(dailyData, astronomy, {
+                            moon_phase_text: this.library.getTranslation(astronomy.moon_phase_text),
+                        });
 
                         // Add weekday names in system language
                         const date = new Date(dailyData.timestamp as string);
