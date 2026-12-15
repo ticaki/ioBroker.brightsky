@@ -92,7 +92,7 @@ The data is as follows Provided:
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.4.0 (2026-12-15)
 - (ticaki) Added: sun and moon data in `daily.XX`: civil, nautical and astronomical twilight, solar noon, day and night length, moonrise, moonset, lunar transit, moon visibility duration, moon phase, moon illumination and the name of the moon phase
 - (ticaki) Changed: all data points have clear names in 11 languages; difficult values (e.g. averages, medians, radar values, probabilities) are explained in the object description
 - (ticaki) Fixed: `current.fallback_source_ids.*` contain station IDs and no longer carry the unit and role of the measured value; substituted values like `temperature` or `wind_speed_10` are no longer created as data points without a name
@@ -123,9 +123,6 @@ The data is as follows Provided:
 - (cavernerg) Added nested hourly forecast data under `daily.XX.hourly.YY` (0 = disabled)
 - (cavernerg) Added configurable number of forecast days (`forecastDays`, default 7)
 - (cavernerg) Admin UI restructured into labeled sections (Location, Forecast, Current Weather, Radar)
-
-### 1.0.1 (2026-02-20)
-- (ticaki) sunrise and sunset fixed
 
 Older changes can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md)
 

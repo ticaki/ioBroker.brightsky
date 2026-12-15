@@ -1,4 +1,7 @@
 # Older changes
+## 1.0.1 (2026-02-20)
+- (ticaki) sunrise and sunset fixed
+
 ## 1.0.0 (2026-01-10)
 - (ticaki) fixed: states/timezone/translation
 - (ticaki) Customisable update interval for Daily (expert)

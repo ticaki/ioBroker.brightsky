@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "brightsky",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "news": {
       "1.4.0": {
         "en": "Added: sun and moon data in `daily.XX`: twilight (civil, nautical, astronomical), solar noon, day and night length, moonrise, moonset, lunar transit, moon visibility, moon phase, moon illumination and moon phase name\nChanged: all data points have clear names in 11 languages; difficult values are explained in the object description\nFixed: `current.fallback_source_ids.*` contain station IDs without the unit of the measured value; all substituted values have a name\nFixed: `daily.XX.day` and `daily.XX.night` showed the names of the daily values",
@@ -93,19 +93,6 @@
         "pl": "stałe: stany / strefa czasowa / tłumaczenie\nDostosowalny interwał aktualizacji dla Daily (ekspert)\nBREAKING: usunąć dla Homoran stanów",
         "uk": "фіксована: стани/часозон/трансляція\nІндивідуальний інтервал оновлення для щоденного (експерти)\nBREAKING: видалення для",
         "zh-cn": "固定:状态/时区/翻译\n可自定义的每日更新间隔( 专家)\n霍莫兰州:"
-      },
-      "0.6.7": {
-        "en": "Corrected some roles for Lovelance\nAdded conditionUI\nAir pressure and humidity are now integers\nAdded air pressure to daily data\nImproved error logging",
-        "de": "Einige Rollen für Lovelance korrigiert\nZusätzlich conditionUI\nLuftdruck und Luftfeuchtigkeit sind jetzt ganze Zahlen\nZusätzlicher Luftdruck zu Tagesdaten\nVerbesserte Fehlermeldung",
-        "ru": "Исправлены некоторые роли для Lovelance\nДобавлено условие UI\nДавление и влажность воздуха теперь целые числа\nДобавлено давление воздуха в ежедневные данные\nУлучшенная регистрация ошибок",
-        "pt": "Corrigi alguns papéis para Lovelance\nCondição adicionada UI\nPressão do ar e umidade são agora inteiros\nPressão de ar adicionada aos dados diários\nRegisto de erros melhorado",
-        "nl": "Enkele rollen voor Lovelance gecorrigeerd\nToegevoegde conditie UI\nLuchtdruk en vochtigheid zijn nu gehele getallen\nToegevoegde luchtdruk aan dagelijkse gegevens\nVerbeterde fout logging",
-        "fr": "Corrigé certains rôles pour Lovelance\nÉtat ajouté Prestations de chômage\nLa pression d'air et l'humidité sont maintenant entiers\nAjout de la pression d'air aux données quotidiennes\nAmélioration de l'enregistrement des erreurs",
-        "it": "Corretto alcuni ruoli per Lovelance\nAggiunta condizione U\nLa pressione dell'aria e l'umidità sono ora interi\nAggiunta pressione dell'aria ai dati quotidiani\nRegistrazione degli errori migliorata",
-        "es": "Corregido algunos papeles para Lovelance\nCondición adicional UI\nLa presión del aire y la humedad son ahora enteros\nPresión de aire agregada a los datos diarios\nRegistro de errores mejorado",
-        "pl": "Poprawił kilka ról dla Lovelance\nDodano warunek Interfejs\nCiśnienie powietrza i wilgotność są teraz całkowite\nDodano ciśnienie powietrza do danych dziennych\nUlepszone rejestrowanie błędów",
-        "uk": "Виправлено деякі ролі для Lovelance\nДодана умова УІ\nПовітряний тиск і вологість тепер цілі\nДодано тиск повітря до щоденних даних\nПокращувати журнал помилок",
-        "zh-cn": "纠正了Lovelance的一些角色\n添加条件 用户\n气压和湿度现在是整数\n每日数据增加气压\n改进错误记录"
       }
     },
     "titleLang": {
