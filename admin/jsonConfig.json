@@ -168,6 +168,19 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "stationFallback": {
+                    "type": "checkbox",
+                    "label": "stationFallback",
+                    "help": "stationFallbackHelp",
+                    "hidden": "!data.dwd_station_id && !data.wmo_station",
+                    "default": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
 
                 "divider1": {
                     "type": "divider",

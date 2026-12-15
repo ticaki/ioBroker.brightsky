@@ -84,5 +84,7 @@
     "weatherTextLanguage": "天气文本语言",
     "weatherTextLanguageTooltip": "已翻译状态值的语言（天气状况、风向、星期名称）。'System' 使用 ioBroker 系统语言。",
     "timeZone": "时区",
-    "timeZoneTooltip": "用于日期边界、时间标签和每日预报更新时间的时区。'System'（留空）使用 ioBroker 主机的时区。仅当主机运行在与您所在位置不同的时区（例如 Docker 中的 UTC）时才需要设置。"
+    "timeZoneTooltip": "用于日期边界、时间标签和每日预报更新时间的时区。'System'（留空）使用 ioBroker 主机的时区。仅当主机运行在与您所在位置不同的时区（例如 Docker 中的 UTC）时才需要设置。",
+    "stationFallback": "用其他站点补充缺失值",
+    "stationFallbackHelp": "仅限当前天气：该站点未测量的数值（例如天气状况、云量、风）将取自最大距离内的其他站点。不启用此选项时，由于缺少天气状况和云量，该站点常显示 'clear-day'。所用站点会在适配器启动后记录一次日志。"
 }

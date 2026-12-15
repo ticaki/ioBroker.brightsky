@@ -196,6 +196,11 @@ export class Library extends BaseClass {
             if (!objectDefinition || prefix.endsWith('_index') || prefix.endsWith('_label')) {
                 return;
             }
+            // A container definition (folder/channel without common) got a primitive value, e.g.
+            // `fallback_source_ids: null` from a station query - nothing to write as a state.
+            if (!objectDefinition.common) {
+                return;
+            }
             if (
                 objectDefinition.type === 'state' &&
                 objectDefinition.common.role &&

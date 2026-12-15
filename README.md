@@ -41,6 +41,12 @@ The Bright Sky API offers an easy way to access weather data that would otherwis
 
 The current weather data is updated cyclically twice an hour by the DWD. The weather data from the nearest DWD (German Weather Service) weather station is taken into account. If weather values ​​are not available, they are automatically filled in using the second-most distant, third-most distant, etc. weather station as a fallback. The fallback data for the corresponding weather data can be found in the adapter.
 
+### DWD / WMO station instead of a position
+
+If a DWD or WMO station ID is configured, all data is taken from this station. Many stations do not measure every value - e.g. Bad Nauheim (03442) measures neither weather condition, cloud cover nor wind. Bright Sky then returns no values for them and the current weather icon is always `clear-day`.
+
+With the option **"Fill missing values from other stations"** (default: on, only visible when a station is configured) these values of the **current weather** are taken from other stations within the configured maximum distance - comparable to a query by position. Values the configured station measures itself are always taken from it. Note that the other station can be far away or at a very different altitude (e.g. a mountain station), so wind or cloud values may differ from your location. Which values come from which station (name, ID, distance) is logged once after the adapter start. The forecasts (`hourly`, `daily`) are not affected.
+
 In addition to the high quality of the data, the solar and solar data are particularly interesting:
 
 <img width="1200" height="444" alt="image" src="https://github.com/user-attachments/assets/fc63120a-3dff-4651-841d-ff55bd8482d7" />  
@@ -90,6 +96,7 @@ The data is as follows Provided:
 - (ticaki) Fixed: if the daily forecast update fails (e.g. Bright Sky outage at midnight), it is retried after 15/30/60 minutes instead of waiting until 5:00 or 18:00 - previously the forecast could show the previous day until the evening
 - (ticaki) Fixed: on days around the daylight saving time switch, hours were assigned to the wrong day in `daily.XX` (e.g. the 00:00 or 23:00 hour belonged to the neighbouring day)
 - (ticaki) Added: optional time zone setting for day boundaries, time labels and the daily update times - useful if ioBroker runs in UTC (e.g. Docker). Default: system time zone, nothing changes
+- (ticaki) Fixed: with a configured DWD/WMO station the current weather (e.g. `current.icon`, `current.condition`, `current.cloud_cover`) no longer shows "clear-day"/empty values when the station does not measure them; missing values are now filled from other stations within the maximum distance. New option "Fill missing values from other stations" (default on, only with a configured station); the stations used are logged once after the adapter start (fixes #154)
 
 ### 1.2.1 (2026-08-10)
 - (ticaki) Fixed: radar `max_precipitation_forecast.*_sum` cumulative values were inflated because precipitation was summed across whole grid columns and scaled with `radarDistance`; the cumulative forecast now accumulates each grid cell over time and reports the maximum single location

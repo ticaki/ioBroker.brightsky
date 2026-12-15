@@ -63,6 +63,12 @@ declare global {
             radarDistance: number;
             wmo_station: string;
             dwd_station_id: string;
+            /**
+             * Only with a configured DWD/WMO station: fill values the station does not measure
+             * (e.g. condition, cloud_cover, wind) in the current weather from other stations within
+             * maxDistance. Default true; undefined (older configurations) counts as true.
+             */
+            stationFallback?: boolean;
 
 
             panels: Array<{

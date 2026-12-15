@@ -84,5 +84,7 @@
     "weatherTextLanguage": "Taal van weerteksten",
     "weatherTextLanguageTooltip": "Taal voor vertaalde waarden (weersomstandigheid, windrichting, weekdagen). 'System' gebruikt de ioBroker-systeemtaal.",
     "timeZone": "Tijdzone",
-    "timeZoneTooltip": "Tijdzone voor daggrenzen, tijdlabels en de updatetijden van de dagvoorspelling. 'System' (leeg) gebruikt de tijdzone van de ioBroker-host. Alleen nodig als de host in een andere tijdzone draait dan je locatie (bijv. UTC in Docker)."
+    "timeZoneTooltip": "Tijdzone voor daggrenzen, tijdlabels en de updatetijden van de dagvoorspelling. 'System' (leeg) gebruikt de tijdzone van de ioBroker-host. Alleen nodig als de host in een andere tijdzone draait dan je locatie (bijv. UTC in Docker).",
+    "stationFallback": "Ontbrekende waarden aanvullen met andere stations",
+    "stationFallbackHelp": "Alleen huidig weer: waarden die het station niet meet (bijv. weersomstandigheid, bewolking, wind) worden overgenomen van andere stations binnen de maximale afstand. Zonder deze optie meldt het station vaak 'clear-day', omdat omstandigheid en bewolking ontbreken. De gebruikte stations worden eenmaal na de start van de adapter gelogd."
 }

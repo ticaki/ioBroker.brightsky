@@ -43,6 +43,11 @@ class Brightsky extends utils.Adapter {
   library;
   unload = false;
   posId = "";
+  // Coordinates of the configured DWD/WMO station, resolved lazily for current weather
+  // queries (see weatherCurrentlyUpdate). null = not (yet) resolved.
+  stationCoords = null;
+  // Set once the use of fallback stations for the current weather of a configured station was logged
+  stationFallbackLogged = false;
   weatherTimeout = [];
   controller = null;
   timeoutId = void 0;
@@ -688,19 +693,153 @@ class Brightsky extends utils.Adapter {
     }, nextInterval);
   }
   /**
+   * Fetches the raw current_weather response from the BrightSky API.
+   *
+   * With a configured DWD/WMO station, Bright Sky does not fill parameters the station
+   * does not measure (condition, cloud_cover, visibility, ...) from neighbouring stations
+   * and defaults the icon to "clear-day" (issue #154). Querying by the station's own
+   * coordinates keeps the station as primary source but lets Bright Sky fill missing
+   * values via fallback stations. The coordinates are resolved once from the sources of
+   * a station-id request and cached; if that fails, the station-id response is used as is.
+   *
+   * @returns parsed JSON response of the current_weather endpoint
+   */
+  async fetchCurrentWeatherData() {
+    var _a, _b;
+    const useStationFallback = !!(this.config.dwd_station_id || this.config.wmo_station) && this.config.stationFallback !== false;
+    if (useStationFallback && this.stationCoords) {
+      const filled = await this.fetchCurrentWeatherByUrl(
+        `${this.apiBaseUrl}/current_weather?lat=${this.stationCoords.lat}&lon=${this.stationCoords.lon}&max_dist=${this.config.maxDistance}`
+      );
+      this.logStationFallbackOnce(filled);
+      return filled;
+    }
+    const data = await this.fetchCurrentWeatherByUrl(
+      `${this.apiBaseUrl}/current_weather?${this.posId}&max_dist=${this.config.maxDistance}`
+    );
+    if (!useStationFallback) {
+      return data;
+    }
+    const coords = this.getStationCoordsFromResponse(data);
+    if (!coords) {
+      this.log.debug(
+        "Could not resolve station coordinates for current weather - using station ID query without fallback stations."
+      );
+      return data;
+    }
+    this.stationCoords = coords;
+    this.log.debug(
+      `Resolved station coordinates for current weather: lat=${coords.lat}, lon=${coords.lon}. Using them to allow fallback stations for missing values.`
+    );
+    try {
+      const filled = await this.fetchCurrentWeatherByUrl(
+        `${this.apiBaseUrl}/current_weather?lat=${coords.lat}&lon=${coords.lon}&max_dist=${this.config.maxDistance}`
+      );
+      const primaryId = (_a = filled == null ? void 0 : filled.weather) == null ? void 0 : _a.source_id;
+      const stationIds = ((_b = data == null ? void 0 : data.sources) != null ? _b : []).map((source) => source == null ? void 0 : source.id);
+      if (primaryId != null && !stationIds.includes(primaryId)) {
+        this.log.debug(
+          `Primary source ${primaryId} of the coordinate query is not the configured station (${stationIds.join(", ")}).`
+        );
+      }
+      this.logStationFallbackOnce(filled);
+      return filled;
+    } catch (error) {
+      this.log.debug(
+        `Current weather query by station coordinates failed, using station ID response: ${String(error)}`
+      );
+      return data;
+    }
+  }
+  /**
+   * Logs once per adapter start (info level) which current weather values of the configured
+   * station were filled from other stations, with name, ID and distance of those stations.
+   * Users who configure a station should know that not every value is measured there.
+   *
+   * @param data parsed current_weather response of the coordinate query
+   */
+  logStationFallbackOnce(data) {
+    var _a, _b, _c, _d;
+    if (this.stationFallbackLogged) {
+      return;
+    }
+    const fallback = (_b = (_a = data == null ? void 0 : data.weather) == null ? void 0 : _a.fallback_source_ids) != null ? _b : {};
+    const keys = Object.keys(fallback);
+    if (keys.length === 0) {
+      return;
+    }
+    this.stationFallbackLogged = true;
+    const sources = Array.isArray(data == null ? void 0 : data.sources) ? data.sources : [];
+    const fieldsBySource = /* @__PURE__ */ new Map();
+    for (const key of keys.sort()) {
+      const id = fallback[key];
+      fieldsBySource.set(id, [...(_c = fieldsBySource.get(id)) != null ? _c : [], key]);
+    }
+    const primary = sources.find((source) => {
+      var _a2;
+      return (source == null ? void 0 : source.id) === ((_a2 = data == null ? void 0 : data.weather) == null ? void 0 : _a2.source_id);
+    });
+    const describe = (source, id, withDistance = true) => {
+      var _a2;
+      if (!source) {
+        return `source ${String(id)}`;
+      }
+      const stationId = source.dwd_station_id || source.wmo_station_id || source.id;
+      const distance = withDistance && typeof source.distance === "number" ? `, ${(source.distance / 1e3).toFixed(1)} km away` : "";
+      return `${(_a2 = source.station_name) != null ? _a2 : "unknown"} (${stationId}${distance})`;
+    };
+    const parts = [...fieldsBySource.entries()].map(
+      ([id, fields]) => `${describe(
+        sources.find((source) => (source == null ? void 0 : source.id) === id),
+        id
+      )}: ${fields.join(", ")}`
+    );
+    this.log.info(
+      `Current weather: station ${describe(primary, (_d = data == null ? void 0 : data.weather) == null ? void 0 : _d.source_id, false)} does not provide all values. Missing values are taken from other stations within ${this.config.maxDistance / 1e3} km - ${parts.join("; ")}. This message is logged once per adapter start.`
+    );
+  }
+  /**
+   * Fetches a current_weather URL and returns the parsed JSON.
+   *
+   * @param url full request URL
+   * @returns parsed JSON response
+   */
+  async fetchCurrentWeatherByUrl(url) {
+    const response = await this.fetch(url);
+    if (response.status !== 200) {
+      throw this.createHttpError("current weather data", response);
+    }
+    return response.json();
+  }
+  /**
+   * Extracts the coordinates of the primary source from a current_weather response.
+   * Prefers the source matching weather.source_id, falls back to the first source.
+   *
+   * @param data parsed current_weather response
+   * @returns coordinates or null if not available
+   */
+  getStationCoordsFromResponse(data) {
+    var _a;
+    const sources = Array.isArray(data == null ? void 0 : data.sources) ? data.sources : [];
+    const source = (_a = sources.find((s) => {
+      var _a2;
+      return (s == null ? void 0 : s.id) === ((_a2 = data == null ? void 0 : data.weather) == null ? void 0 : _a2.source_id);
+    })) != null ? _a : sources[0];
+    const lat = source == null ? void 0 : source.lat;
+    const lon = source == null ? void 0 : source.lon;
+    if (typeof lat !== "number" || typeof lon !== "number" || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return null;
+    }
+    return { lat, lon };
+  }
+  /**
    * Fetches and processes current weather data from BrightSky API
    * Updates current weather states with latest observations
    */
   async weatherCurrentlyUpdate() {
     var _a;
     try {
-      const response = await this.fetch(
-        `${this.apiBaseUrl}/current_weather?${this.posId}&max_dist=${this.config.maxDistance}`
-      );
-      if (response.status !== 200) {
-        throw this.createHttpError("current weather data", response);
-      }
-      const result = { data: await response.json() };
+      const result = { data: await this.fetchCurrentWeatherData() };
       if (result.data) {
         this.log.debug(`Currently weather data fetched successfully: ${JSON.stringify(result.data)}`);
         if (result.data.weather) {
