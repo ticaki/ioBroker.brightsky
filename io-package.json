@@ -177,7 +177,8 @@
     "timeZone": "",
     "pollInterval": 1,
     "maxDistance": 50000,
-    "stationFallback": true
+    "stationFallback": true,
+    "apiBaseUrl": ""
   },
   "objects": [],
   "instanceObjects": [
